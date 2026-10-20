@@ -26,7 +26,7 @@ function Site() {
     <a href="#main-content" className="skip-link">Skip to content</a>
     <header className="border-b border-border bg-background/95">
       <div className="max-w-7xl mx-auto px-6 min-h-20 flex justify-between gap-4 items-center">
-        <Link className="flex items-center gap-3 font-black tracking-tight text-xl" to="/" aria-label="Seattle Fives home"><span className="rounded-lg bg-primary p-2 text-primary-foreground"><Flag size={23} /></span><span>SEATTLE<span className="text-primary">FIVES</span></span></Link>
+        <Link className="flex items-center gap-3 font-black tracking-tight text-xl" to="/" aria-label="Seattle Fives home"><span className="rounded-lg p-2 text-primary-foreground"><img src="/seattle_fives_logo.png" alt="Seattle Fives" width={42} height={42} className="object-contain" /></span><span>SEATTLE<span className="text-primary">FIVES</span></span></Link>
         <nav aria-label="Main navigation" className="flex gap-4 md:gap-7 text-sm"><NavLink to="/" end className={({ isActive }) => isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"}>Leagues & tournaments</NavLink><NavLink to="/draft" className={({ isActive }) => isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"}>Draft</NavLink></nav>
       </div>
     </header>

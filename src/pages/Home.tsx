@@ -20,7 +20,7 @@ export default function Home() {
         </div>
         <div className="relative aspect-[4/3] rounded-3xl football-field border border-primary/30 shadow-2xl flex items-center justify-center" aria-hidden="true">
           <div className="absolute inset-5 border-2 border-white/20 rounded-xl" />
-          <div className="text-center relative"><Flag className="w-16 h-16 mx-auto text-primary mb-3" /><span className="text-8xl font-black italic tracking-tighter">FIVES</span><p className="eyebrow text-white/60 mt-3">YOUR CITY. YOUR GAME.</p></div>
+          <div className="text-center relative"><img src="/seattle_fives_logo.png" alt="Seattle Fives" width={250} height={250} className="object-contain" /></div>
           <span className="absolute left-8 top-8 font-mono text-white/40 text-sm">SEA / 05</span>
         </div>
       </div>
