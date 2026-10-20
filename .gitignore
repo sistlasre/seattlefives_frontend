@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build output and tool caches
+dist/
+dist-ssr/
+.vite/
+.vite-temp/
+.cache/
+.eslintcache
+*.tsbuildinfo
+
+# Test output
+coverage/
+.nyc_output/
+
+# Local environment overrides; these exceptions contain public browser settings only
+.env
+.env.*
+!.env.example
+!.env.development
+!.env.production
+
+# Logs
+logs/
+*.log
+
+# OS and editor artifacts
+.DS_Store
+._*
+Thumbs.db
+.idea/
+*.swp
+*.swo
+*~

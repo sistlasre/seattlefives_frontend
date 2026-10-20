@@ -1,0 +1,38 @@
+export type Gender = "man" | "woman" | "non-binary" | "undisclosed";
+export type Answer = string | number | boolean | string[];
+export interface FormField {
+  id: string; label: string;
+  type: "text" | "textarea" | "email" | "tel" | "number" | "date" | "select" | "radio" | "checkbox" | "checkboxes";
+  required: boolean; help_text: string; options: string[];
+}
+export interface League {
+  id: string; slug: string; name: string; description: string; status: "upcoming" | "current" | "past";
+  visible: boolean; coed: boolean; capacity: number; signup_count: number; registration_open: boolean;
+  registration_starts_at: string; registration_ends_at: string; start_date: string; end_date: string;
+  schedule_notes: string; locations: { name: string; address: string; map_url: string }[];
+  contact_email: string; banner: { enabled: boolean; text: string; image_url: string; link_url: string };
+  form_fields: FormField[]; form_version: number; version: number;
+}
+export interface PublicRegistration { id: string; display_name: string; gender: Gender }
+export interface Team { id: string; name: string; color: string }
+export interface Game {
+  id: string; week: number; starts_at: string; duration_minutes: number; location: string; field: string;
+  home_team_id: string; away_team_id: string; home_score: number | null; away_score: number | null;
+  status: "scheduled" | "final" | "cancelled"; notes: string;
+}
+export interface Draft {
+  id: string; name: string; status: "setup" | "active" | "paused" | "completed";
+  current_round: number; current_pick: number; total_rounds: number;
+  attribute_columns: string[]; hidden_columns: string[]; name_column: string;
+  include_captains_in_players: boolean; is_blind: boolean; version: number;
+}
+export interface Captain { id: string; name: string; draft_id: string; draft_position: number; color: string }
+export interface Player {
+  id: string; name: string; attributes: Record<string, string | number | boolean | null>;
+  is_drafted: boolean; drafted_by: string | null; draft_round: number | null; draft_pick_number: number | null;
+}
+export interface PickEvent { type: string; playerName: string; captainName: string; captainColor: string; version: number }
+export interface DraftSnapshot {
+  draft: Draft; captains: Captain[]; players: Player[]; captain_id: string | null;
+  role: "board" | "captain" | "moderator" | "admin"; last_event: PickEvent | null;
+}

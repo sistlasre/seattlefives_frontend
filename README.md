@@ -1,0 +1,69 @@
+# Seattle Fives website
+React 18, TypeScript, and Vite public website and live draft client. This app uses the real `/api` contract; it does not contain a sample-data mode, Supabase client, public account login, or admin credentials.
+
+## Local development
+Requires Node 22.12+ (or Node 24+) and npm. The build/test toolchain uses patched Vite 8 and Vitest 5 releases.
+
+1. Run `npm ci` here.
+2. Apply the backend Terraform CORS changes allowing localhost/127.0.0.1 ports 5173 and 5174.
+3. Run `npm run dev` and open **http://localhost:5173** (or http://127.0.0.1:5173).
+
+The versioned `.env.development` and `.env.production` already point to **https://h3ocuqdtx4.execute-api.us-east-1.amazonaws.com/api**. No local backend or environment-file copying is required. Both localhost and production use the **same live AWS data**; registrations and draft actions from localhost are real writes. Vite uses a fixed port and fails if 5173 is occupied instead of silently changing browser origins.
+
+Draft views use **three-second HTTP polling** in both environments. There is no WebSocket/ticket endpoint; old `VITE_WS_URL` settings are ignored. Timers and online/visibility listeners are removed on navigation away.
+
+## Production deployment
+Deploy this repository to **https://www.seattlefives.com** using **npm run build** and publish **dist/**. The versioned `.env.production` configures clean hosting-provider builds. Existing hosting-provider `VITE_*` variables override file settings; update any stale `VITE_API_URL`. Ignored `.env.production.local` also overrides `.env.production`. Restart Vite/rebuild after changing configuration. Vite values are public browser configuration, never credentials.
+
+Backend CORS already allows www.seattlefives.com and admin.seattlefives.com. A provider preview URL or non-www domain is a different origin and must be explicitly added to backend `additional_origins` if used. Allow fetches to `https://h3ocuqdtx4.execute-api.us-east-1.amazonaws.com` in any hosting CSP. Configure SPA fallback to `index.html` for application routes, without rewriting missing `/assets/*` files. `npm run preview` serves the production build at http://localhost:5173 (stop the dev server first). No AWS deployment is performed by this repository.
+
+## Routes
+- `/`: visible current/upcoming leagues, past seasons, and a reserved future media section.
+- `/leagues/:slug`: public league details, optional configured Seattle Parks & Recreation banner, dates/locations, capacity, gender-grouped roster, registration, schedule, and results.
+- `/draft`: draft entry, captain join, and public-board access.
+- `/draft/join`: captain token entry.
+- `/draft/captain/:inviteToken`: captain draft. `/draft/:inviteToken` remains supported for old-style captain links.
+- `/draft/board/:draftId`: anonymous public board.
+- `/draft/moderator/:moderatorToken`: invitation-based moderator controls.
+
+The deployment host must serve `index.html` for SPA paths, including draft deep links. Return actual missing-asset errors for `/assets/*`; do not rewrite JS asset failures as HTML.
+
+## Registration and privacy
+Registration is account-free. First name, last initial, and the selected gender group are public; email and dynamic answers are organizer-only. The server supplies the public display name. The form explicitly explains the visibility and instructs players to contact the organizer for changes or removal.
+
+All contract field types are implemented: text, textarea, email, tel, number, date, select, radio, checkbox, and checkbox groups. Browser validation plus custom required/allowed-option/type validation provide immediate feedback; the backend remains authoritative for schema, capacity, duplicate email, dates, and form versions.
+
+Requests include `form_version`, `idempotency_key`, and the empty `website` honeypot. Retries of an unchanged payload reuse the key, including ambiguous network failures; changed answers get a new key. A form-version conflict preserves entered values and disables resubmission until the player refreshes and reviews the new questions. Successful registration refreshes the public roster and increments the displayed capacity count for this visit.
+
+Schedule/results filter by team and week using API query parameters. Timestamps render in `America/Los_Angeles` with PST/PDT, while date-only season values remain calendar dates.
+
+## Preserved draft experience
+Captain and public-board layouts are adapted from the existing `nsff_website/blind-draft` source, retaining its components/styles, tabular attributes, priority sorting, pick confirmation, queues, team cards, popovers, round-zero display, snake-turn indicator, and animated player reveal.
+
+- Available players in blind mode do not show names. Open mode shows names.
+- Captain available/queue/confirmation and public-board available views hide configured attribute columns.
+- Captain own-team cards/popovers show all attributes, including hidden ones. Other-team/public-board popovers show configured visible attributes.
+- Drafted names appear on boards and in reveals, as in the original.
+- Moderator player-list attributes remain visible as in the original moderator experience; undrafted names stay hidden in blind mode. Moderator blind-pick selection hides names and hidden columns. Manual assignment intentionally names the selected player.
+- Queues contain only player IDs and are persisted under draft/captain IDs—not invitation tokens. Storage failures fall back to an in-memory queue with a visible notice.
+- Moderator start/pause/resume, pick for captain, manual assignment, and undo use server actions. Undo is confirmed and restores server-recorded state, not a client approximation. Creation, CSV imports, captain management, invitations, and settings belong to the separate admin app.
+
+**Blind presentation is a game mechanic, not a confidentiality boundary.** Player names and attributes are intentionally delivered by the API and hidden client-side. Someone inspecting network responses can read them. The backend must still authenticate and authorize every mutation.
+
+## Authorization and updates
+Invitation capabilities are held in the active route/in-memory state and sent as `X-Draft-Token`. They are never stored in local/session storage, placed in API query strings, or logged. The token is necessarily present in an invitation URL/browser history; keep these links private, avoid third-party analytics, and rotate leaked invitations in the admin app. `Referrer-Policy: no-referrer` is set in the HTML and HTTP requests, and outbound links use `noopener noreferrer`. Deploy the equivalent response header as defense in depth. This website has no admin bearer fallback.
+
+Draft screens fetch snapshots every three seconds and refresh on online/visibility recovery. Lower-version responses are ignored. Initial snapshots do not replay reveals; a reveal occurs only when `last_event.type` is `pick`/`assign` and its version is newer than the previous snapshot. Repeated refetches do not replay it.
+
+Every action sends the current draft `version`. Conflicts refetch the authoritative snapshot and ask the user to review/retry rather than replaying a stale mutation. Double submission is locked while a mutation is pending. The public board cannot invoke actions.
+
+## Validation
+- `npm test`: development/production API configuration; registration payloads/all field types/validation/privacy/idempotency/form conflicts; captain blind/open and hidden-column presentation; queue persistence; multi-sort; pick confirmation/version/auth headers; round zero/snake turns; moderator status/undo; stale-version resync; polling/reveal deduplication/unmount cleanup; league listing and filtered schedules.
+- `npm run lint`: ESLint, TypeScript rules, React hooks rules.
+- `npm run typecheck`: strict TypeScript.
+- `npm run build`: strict TypeScript plus optimized production bundle in `dist/`.
+- `npm run preview`: serve the build locally.
+
+Unit/component tests stub HTTP responses to exercise client behavior; the application itself always calls the real API. Live AWS IAM/CORS, backend concurrency, invitation revocation, and full multi-client end-to-end behavior need integration/cloud smoke tests after infrastructure is reviewed and configured.
+
+`npm audit --omit=dev` reports zero production dependency vulnerabilities at handoff. The full development audit still reports upstream Tailwind 3 toolchain advisories (braces/selector parsing and dependent packages; no compatible patch is available). These are build-time dependencies, not browser runtime modules. Build trusted source only, keep the local dev server bound to loopback, and reevaluate a Tailwind 4 migration separately rather than using untested transitive overrides.
