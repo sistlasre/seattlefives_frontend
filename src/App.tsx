@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, type ErrorInfo, type ReactNode } from "react";
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { Flag } from "lucide-react";
+import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
+import SiteHeader from "./components/SiteHeader";
 import { Toaster } from "@/components/ui/toaster";
 import Home from "./pages/Home";
 import LeaguePage from "./pages/LeaguePage";
@@ -24,12 +24,7 @@ function Site() {
   useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
   return <div className="min-h-screen flex flex-col">
     <a href="#main-content" className="skip-link">Skip to content</a>
-    <header className="border-b border-border bg-background/95">
-      <div className="max-w-7xl mx-auto px-6 min-h-20 flex justify-between gap-4 items-center">
-        <Link className="flex items-center gap-3 font-black tracking-tight text-xl" to="/" aria-label="Seattle Fives home"><span className="rounded-lg p-2 text-primary-foreground"><img src="/seattle_fives_logo.png" alt="Seattle Fives" width={42} height={42} className="object-contain" /></span><span>SEATTLE<span className="text-primary">FIVES</span></span></Link>
-        <nav aria-label="Main navigation" className="flex gap-4 md:gap-7 text-sm"><NavLink to="/" end className={({ isActive }) => isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"}>Leagues & tournaments</NavLink><NavLink to="/draft" className={({ isActive }) => isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"}>Draft</NavLink></nav>
-      </div>
-    </header>
+    <SiteHeader key={location.key} />
     <div id="main-content" className="flex-1" tabIndex={-1}>
       <ErrorBoundary key={location.pathname}><Suspense fallback={<p className="p-12 text-center" role="status">Loading…</p>}><Routes>
         <Route path="/" element={<Home />} />
