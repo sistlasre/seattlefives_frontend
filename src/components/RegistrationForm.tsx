@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { api, ApiError, messageOf, pathPart } from "@/lib/api";
 import { registrationAvailability, validateAnswers } from "@/lib/registration";
 import type { Answer, FormField, Gender, League } from "@/lib/types";
+import { genderLabels } from "@/lib/types";
 import { Button } from "./ui/button";
 
 export function DynamicField({ field, value, onChange, error }: {
@@ -55,7 +56,7 @@ export function RegistrationForm({ league, onRegistered, onFormChanged }: {
   const submission = useRef<{ serialized: string; key: string } | null>(null);
   const unavailable = registrationAvailability(league);
   if (success) return <div className="rounded-xl border border-primary/50 bg-primary/10 p-6" role="status">
-    <h3 className="text-2xl font-bold mb-2">You’re on the roster.</h3>
+    <h3 className="text-2xl font-bold mb-2">You’re in the Player Pool.</h3>
     <p>Your registration was received. Contact the organizer if you need to change or remove it.</p>
   </div>;
   return <form className="space-y-5" onSubmit={async event => {
@@ -90,8 +91,8 @@ export function RegistrationForm({ league, onRegistered, onFormChanged }: {
     } finally { lock.current = false; setPending(false); }
   }}>
     <p className="rounded-lg border border-border bg-secondary/50 p-4 text-sm text-muted-foreground">
-      No account required. Your first name, last initial, and selected gender group appear on the public roster.
-      Your email and custom answers are private to league organizers. Contact the organizer for changes or removal.
+      No account required. Your first name, last initial, and selected gender appear in the public Player Pool.
+      Your email is private to event organizers. Organizers may use your full name, gender, and selected custom answers in a draft. Contact the organizer for changes or removal.
     </p>
     {unavailable && <p role="status" className="text-amber-200">{unavailable}</p>}
     <fieldset disabled={pending || !!unavailable || formChanged} className="space-y-5">
@@ -101,9 +102,8 @@ export function RegistrationForm({ league, onRegistered, onFormChanged }: {
         <label className="block space-y-2">Last name *<input className="form-control" name="last_name" required autoComplete="family-name" maxLength={100} /></label>
       </div>
       <label className="block space-y-2">Email *<input className="form-control" type="email" name="email" required autoComplete="email" maxLength={254} /></label>
-      <label className="block space-y-2">Gender group *<select className="form-control" name="gender" required defaultValue="">
-        <option value="" disabled>Choose a group</option><option value="man">Man</option><option value="woman">Woman</option>
-        <option value="non-binary">Non-binary</option><option value="undisclosed">Prefer not to say</option>
+      <label className="block space-y-2">Gender *<select className="form-control" name="gender" required defaultValue="">
+        <option value="" disabled>Choose gender</option>{(Object.keys(genderLabels) as Gender[]).map(gender => <option key={gender} value={gender}>{genderLabels[gender]}</option>)}
       </select></label>
       <div className="honeypot" aria-hidden="true">
         <label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
@@ -114,7 +114,7 @@ export function RegistrationForm({ league, onRegistered, onFormChanged }: {
     {message && <p role="alert" className="text-red-300">{message}</p>}
     {formChanged && <p>Registration questions changed. Refresh this page and review the updated form before resubmitting.</p>}
     <Button size="lg" className="w-full" type="submit" disabled={pending || !!unavailable || formChanged}>
-      {pending ? "Submitting…" : "Join the league"}
+      {pending ? "Submitting…" : league.event_type === "tournament" ? "Join the tournament" : "Join the league"}
     </Button>
   </form>;
 }

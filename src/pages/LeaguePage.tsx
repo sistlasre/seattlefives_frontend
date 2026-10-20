@@ -5,21 +5,21 @@ import { useApi } from "@/hooks/use-api";
 import { pathPart, safeURL } from "@/lib/api";
 import { dateOnly, seattleTime } from "@/lib/format";
 import type { Game, Gender, League, PublicRegistration, Team } from "@/lib/types";
+import { genderLabels } from "@/lib/types";
 import { RegistrationForm } from "@/components/RegistrationForm";
 import { QueryState } from "@/components/QueryState";
 
-const genderLabels: Record<Gender, string> = { man: "Men", woman: "Women", "non-binary": "Non-binary", undisclosed: "Undisclosed" };
 
 export default function LeaguePage() {
   const { slug = "" } = useParams();
-  const leagueQuery = useApi<League>(`/leagues/${pathPart(slug)}`);
+  const leagueQuery = useApi<League>(`/leagues/${pathPart(slug)}`, true);
   const rosterQuery = useApi<PublicRegistration[]>(`/leagues/${pathPart(slug)}/registrations`);
-  const [registered, setRegistered] = useState(false);
   const league = leagueQuery.data;
   if (!league) return <main className="max-w-7xl mx-auto p-6 py-16"><QueryState loading={leagueQuery.loading} error={leagueQuery.error} retry={leagueQuery.reload} /></main>;
-  const count = league.signup_count + (registered ? 1 : 0);
+  const count = league.signup_count;
+  const tournament = league.event_type === "tournament";
   return <main className="max-w-7xl mx-auto px-6 py-12">
-    <div className="border-b border-border pb-10 mb-10"><p className="eyebrow">{league.status} / {league.coed ? "Coed flag football" : "Flag football"}</p><h1 className="text-4xl md:text-6xl font-bold mt-4">{league.name}</h1><p className="max-w-3xl mt-6 text-lg text-muted-foreground whitespace-pre-line">{league.description}</p></div>
+    <div className="border-b border-border pb-10 mb-10"><p className="eyebrow">{league.status} / {tournament ? "Tournament" : "League"} / {league.coed ? "Coed flag football" : "Flag football"}</p><h1 className="text-4xl md:text-6xl font-bold mt-4">{league.name}</h1><p className="max-w-3xl mt-6 text-lg text-muted-foreground whitespace-pre-line">{league.description}</p></div>
     {league.banner?.enabled && <aside className="parks-banner panel mb-10 overflow-hidden">
       {safeURL(league.banner.image_url) && <img src={safeURL(league.banner.image_url)} alt="" className="w-full max-h-60 object-cover" loading="lazy" />}
       <div className="p-6"><p className="eyebrow">SEATTLE PARKS & RECREATION</p><p className="mt-3">{league.banner.text}</p>
@@ -29,11 +29,11 @@ export default function LeaguePage() {
     <div className="grid lg:grid-cols-[1fr_420px] gap-10 items-start">
       <div className="space-y-10 min-w-0">
         <section className="grid md:grid-cols-2 gap-4" aria-label="League details">
-          <div className="panel p-6"><CalendarDays className="text-primary mb-4" /><h2 className="text-lg font-bold">The season</h2><p className="mt-3">{dateOnly(league.start_date)}<br />to {dateOnly(league.end_date)}</p><p className="text-sm text-muted-foreground mt-3 whitespace-pre-line">{league.schedule_notes}</p></div>
+          <div className="panel p-6"><CalendarDays className="text-primary mb-4" /><h2 className="text-lg font-bold">{tournament ? "Tournament day" : "The season"}</h2><p className="mt-3">{dateOnly(league.start_date)}{!tournament && <><br />to {dateOnly(league.end_date)}</>}</p><p className="text-sm text-muted-foreground mt-3 whitespace-pre-line">{league.schedule_notes}</p></div>
           <div className="panel p-6"><MapPin className="text-primary mb-4" /><h2 className="text-lg font-bold">The fields</h2>{league.locations.length ? league.locations.map((location, index) => <div key={`${location.name}-${index}`} className="mt-3"><p className="font-medium">{location.name}</p><p className="text-sm text-muted-foreground">{location.address}</p>{safeURL(location.map_url) && <a className="text-primary text-sm underline" href={safeURL(location.map_url)} target="_blank" rel="noopener noreferrer">Open map <span className="sr-only">(opens in new tab)</span></a>}</div>) : <p className="text-muted-foreground mt-3">Locations to be announced.</p>}</div>
         </section>
         <section aria-labelledby="roster-heading">
-          <div className="flex items-center gap-3 mb-5"><Users className="text-primary" /><h2 id="roster-heading" className="text-2xl font-bold">The roster</h2></div>
+          <div className="flex items-center gap-3 mb-5"><Users className="text-primary" /><h2 id="roster-heading" className="text-2xl font-bold">Player Pool</h2></div>
           <QueryState loading={rosterQuery.loading} error={rosterQuery.error} retry={rosterQuery.reload} />
           {!rosterQuery.loading && !rosterQuery.error && <div className="grid sm:grid-cols-2 gap-4">
             {(Object.keys(genderLabels) as Gender[]).map(gender => {
@@ -47,8 +47,13 @@ export default function LeaguePage() {
       <aside className="panel p-6 md:p-8" id="register">
         <p className="eyebrow">MAKE IT YOUR SEASON</p><h2 className="text-3xl font-bold mt-2 mb-5">Registration</h2>
         <div className="mb-6"><div className="flex justify-between text-sm mb-2"><span>{count} players signed up</span><span className="text-muted-foreground">{league.capacity} capacity</span></div><progress className="w-full h-2 accent-green-500" value={Math.min(count, league.capacity)} max={Math.max(1, league.capacity)} aria-label="League capacity" /></div>
+        {league.coed && Object.entries(league.gender_capacities || {}).map(([gender, limit]) => {
+          const signedUp = rosterQuery.data?.filter(member => member.gender === gender).length;
+          const label = genderLabels[gender as Gender];
+          return <div className="mb-4" key={gender}><div className="flex justify-between text-sm mb-2"><span>{label}</span><span>{signedUp ?? "…"} / {limit}{limit === 0 || (signedUp !== undefined && signedUp >= limit) ? " · Full" : ""}</span></div>{signedUp !== undefined && <progress className="w-full h-2 accent-green-500" value={limit === 0 ? 1 : Math.min(signedUp, limit!)} max={Math.max(1, limit!)} aria-label={`${label} capacity`} />}</div>;
+        })}
         {(league.registration_starts_at || league.registration_ends_at) && <p className="text-sm text-muted-foreground mb-5">Registration window<br />{league.registration_starts_at && <>Opens {seattleTime(league.registration_starts_at)}<br /></>}{league.registration_ends_at && <>Closes {seattleTime(league.registration_ends_at)}</>}</p>}
-        <RegistrationForm league={league} onRegistered={() => { setRegistered(true); rosterQuery.reload(); }} onFormChanged={() => { /* Do not erase entered answers; show refresh instruction. */ }} />
+        <RegistrationForm league={league} onRegistered={() => { leagueQuery.reload(); rosterQuery.reload(); }} onFormChanged={() => { /* Do not erase entered answers; show refresh instruction. */ }} />
         {league.contact_email && <p className="text-sm text-muted-foreground mt-6">Questions or changes? <a className="text-primary underline" href={`mailto:${encodeURIComponent(league.contact_email)}`}>Contact the organizer</a>.</p>}
       </aside>
     </div>

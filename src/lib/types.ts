@@ -1,4 +1,5 @@
 export type Gender = "man" | "woman" | "non-binary" | "undisclosed";
+export const genderLabels: Record<Gender, string> = { man: "Male", woman: "Female", "non-binary": "Non-binary", undisclosed: "Other" };
 export type Answer = string | number | boolean | string[];
 export interface FormField {
   id: string; label: string;
@@ -6,6 +7,7 @@ export interface FormField {
   required: boolean; help_text: string; options: string[];
 }
 export interface League {
+  event_type?: "league" | "tournament"; gender_capacities?: Partial<Record<Gender, number>>;
   id: string; slug: string; name: string; description: string; status: "upcoming" | "current" | "past";
   visible: boolean; coed: boolean; capacity: number; signup_count: number; registration_open: boolean;
   registration_starts_at: string; registration_ends_at: string; start_date: string; end_date: string;

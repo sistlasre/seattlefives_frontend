@@ -10,7 +10,7 @@ function fillIdentity() {
   fireEvent.change(screen.getByLabelText("First name *"), { target: { value: "Alex" } });
   fireEvent.change(screen.getByLabelText("Last name *"), { target: { value: "Smith" } });
   fireEvent.change(screen.getByLabelText("Email *"), { target: { value: "alex@example.com" } });
-  fireEvent.change(screen.getByLabelText("Gender group *"), { target: { value: "non-binary" } });
+  fireEvent.change(screen.getByLabelText("Gender *"), { target: { value: "non-binary" } });
 }
 function fillAnswers() {
   fireEvent.change(screen.getByLabelText(/Experience/), { target: { value: "0" } });
@@ -23,9 +23,9 @@ describe("public registration", () => {
     vi.stubGlobal("fetch", fetcher);
     const onRegistered = vi.fn();
     render(<RegistrationForm league={league} onRegistered={onRegistered} onFormChanged={vi.fn()} />);
-    expect(screen.getByText(/Your email and custom answers are private/)).toBeInTheDocument();
+    expect(screen.getByText(/Your email is private/)).toBeInTheDocument();
     fillIdentity(); fillAnswers(); fireEvent.click(screen.getByRole("button", { name: "Join the league" }));
-    await screen.findByText("You’re on the roster.");
+    await screen.findByText("You’re in the Player Pool.");
     const [url, request] = fetcher.mock.calls[0];
     expect(url).toBe(`${API_URL}/leagues/fall-coed/registrations`);
     expect(JSON.parse(request.body)).toMatchObject({
@@ -45,7 +45,7 @@ describe("public registration", () => {
     fillIdentity(); fillAnswers(); fireEvent.click(screen.getByRole("button", { name: "Join the league" }));
     await screen.findByRole("alert");
     fireEvent.click(screen.getByRole("button", { name: "Join the league" }));
-    await screen.findByText("You’re on the roster.");
+    await screen.findByText("You’re in the Player Pool.");
     expect(JSON.parse(fetcher.mock.calls[0][1].body).idempotency_key).toBe(JSON.parse(fetcher.mock.calls[1][1].body).idempotency_key);
   });
   it("blocks missing checkbox-group answers before calling the backend", async () => {

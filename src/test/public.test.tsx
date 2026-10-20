@@ -1,13 +1,56 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import Home from "@/pages/Home";
-import { Schedule } from "@/pages/LeaguePage";
+import LeaguePage, { Schedule } from "@/pages/LeaguePage";
 import { safeURL } from "@/lib/api";
 import { dateOnly, seattleTime } from "@/lib/format";
 import { jsonResponse, league } from "./fixtures";
 
 describe("public league experience", () => {
+  it("refreshes capacity meters after signup without losing the success message", async () => {
+    let registered = false;
+    const fetcher = vi.fn().mockImplementation((url: string, request?: RequestInit) => {
+      if (request?.method === "POST") { registered = true; return Promise.resolve(jsonResponse({ id: "new", status: "active" })); }
+      return Promise.resolve(jsonResponse(url.endsWith("/registrations")
+        ? registered ? [{ id: "new", display_name: "Alex E.", gender: "man" }] : []
+        : /\/(teams|games)$/.test(url) ? []
+          : { ...league, form_fields: [], signup_count: registered ? 1 : 0, gender_capacities: { man: 2 } }));
+    });
+    vi.stubGlobal("fetch", fetcher);
+    render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
+    await screen.findByRole("button", { name: "Join the league" });
+    fireEvent.change(screen.getByLabelText("First name *"), { target: { value: "Alex" } });
+    fireEvent.change(screen.getByLabelText("Last name *"), { target: { value: "Example" } });
+    fireEvent.change(screen.getByLabelText("Email *"), { target: { value: "alex@example.com" } });
+    fireEvent.change(screen.getByLabelText("Gender *"), { target: { value: "man" } });
+    fireEvent.click(screen.getByRole("button", { name: "Join the league" }));
+    await screen.findByText("1 players signed up");
+    await screen.findByText("Alex E.");
+    expect(screen.getByText("You’re in the Player Pool.")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Male capacity" })).toHaveAttribute("value", "1");
+  });
+  it("shows tournament dates, Player Pool, gender labels and configured capacity meters", async () => {
+    const event = { ...league, event_type: "tournament", gender_capacities: { man: 2, woman: 0 }, start_date: "2026-11-15", end_date: "2026-11-15" };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
+      url.endsWith("/registrations") ? [{ id: "r1", display_name: "Alex E.", gender: "man" }]
+        : /\/(teams|games)$/.test(url) ? [] : event,
+    ))));
+    render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
+    await screen.findByRole("heading", { name: "Player Pool" });
+    await screen.findByText("Alex E.");
+    expect(screen.getByRole("heading", { name: "Tournament day" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Male/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Female/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Non-binary/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Other/ })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Male capacity" })).toHaveAttribute("value", "1");
+    expect(screen.getByRole("progressbar", { name: "Male capacity" })).toHaveAttribute("max", "2");
+    expect(screen.getByText("0 / 0 · Full")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Join the tournament" })).toBeInTheDocument();
+    expect(screen.queryByText(/Gender group/)).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Other" })).toHaveValue("undisclosed");
+  });
   it("loads real league collections and links to detail routes", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(jsonResponse([league]))));
     render(<MemoryRouter><Home /></MemoryRouter>);
