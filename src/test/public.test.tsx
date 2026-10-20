@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import Home from "@/pages/Home";
@@ -8,6 +8,45 @@ import { dateOnly, seattleTime } from "@/lib/format";
 import { jsonResponse, league } from "./fixtures";
 
 describe("public league experience", () => {
+  it.each(["", "seattle_parks"] as const)("shows custom banner text followed by the optional %j partner logo", async partner => {
+    const banner = { enabled: true, text: "Join us on the field!", partner, image_url: "", link_url: "https://www.seattle.gov/parks" };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
+      /\/(registrations|teams|games)$/.test(url) ? [] : { ...league, banner },
+    ))));
+    render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
+    const element = await screen.findByRole("complementary", { name: "Event banner" });
+    const text = within(element).getByText(banner.text);
+    expect(text).toHaveClass("font-bold", "text-xl", "md:text-3xl");
+    expect(within(element).getByRole("link", { name: /Learn more/ })).toHaveAttribute("href", banner.link_url);
+    expect(screen.queryByText("SEATTLE PARKS & RECREATION")).not.toBeInTheDocument();
+    if (partner) {
+      const logo = within(element).getByRole("img", { name: "Seattle Parks & Recreation" });
+      expect(logo).toHaveAttribute("src", "/seattle_parks_logo.png");
+      expect(text.nextElementSibling).toBe(logo);
+      expect(text.parentElement).toHaveClass("flex", "items-center");
+    } else {
+      expect(within(element).queryByRole("img")).not.toBeInTheDocument();
+    }
+  });
+  it.each([
+    { enabled: false, text: "Hidden banner", partner: "seattle_parks" },
+    { enabled: true, text: "   ", partner: "" },
+  ])("hides disabled or empty banners: %j", async banner => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
+      /\/(registrations|teams|games)$/.test(url) ? [] : { ...league, banner: { image_url: "", link_url: "", ...banner } },
+    ))));
+    render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
+    await screen.findByRole("heading", { name: league.name });
+    expect(screen.queryByRole("complementary", { name: "Event banner" })).not.toBeInTheDocument();
+  });
+  it("preserves legacy custom banner images without a hard-coded partner label", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
+      /\/(registrations|teams|games)$/.test(url) ? [] : { ...league, banner: { enabled: true, text: "Our partner", image_url: "https://example.com/logo.png", link_url: "" } },
+    ))));
+    render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
+    expect(await screen.findByRole("img", { name: "Event partner" })).toHaveAttribute("src", "https://example.com/logo.png");
+    expect(screen.queryByText("SEATTLE PARKS & RECREATION")).not.toBeInTheDocument();
+  });
   it.each(["league", "tournament"] as const)("shows one ungrouped player pool for a non-coed %s", async event_type => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
       url.endsWith("/registrations") ? [{ id: "r1", display_name: "Alex E." }, { id: "r2", display_name: "Sam S.", gender: "woman" }]

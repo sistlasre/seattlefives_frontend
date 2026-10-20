@@ -12,7 +12,7 @@ export interface League {
   visible: boolean; coed: boolean; capacity: number; signup_count: number; registration_open: boolean;
   registration_starts_at: string; registration_ends_at: string; start_date: string; end_date: string;
   schedule_notes: string; locations: { name: string; address: string; map_url: string }[];
-  contact_email: string; banner: { enabled: boolean; text: string; image_url: string; link_url: string };
+  contact_email: string; banner: { enabled: boolean; text: string; partner?: "" | "seattle_parks"; image_url: string; link_url: string };
   form_fields: FormField[]; form_version: number; version: number;
 }
 export interface PublicRegistration { id: string; display_name: string; gender?: Gender }
