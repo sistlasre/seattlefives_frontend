@@ -48,7 +48,7 @@ export default function LeaguePage() {
         <Schedule slug={slug} />
       </div>
       <aside className="panel p-6 md:p-8" id="register">
-        <p className="eyebrow">MAKE IT YOUR SEASON</p><h2 className="text-3xl font-bold mt-2 mb-5">Registration</h2>
+        <h2 className="text-3xl font-bold mt-2 mb-5">Registration</h2>
         <div className="mb-6"><div className="flex justify-between text-sm mb-2"><span>{count} players signed up</span><span className="text-muted-foreground">{league.capacity} capacity</span></div><progress className="w-full h-2 accent-green-500" value={Math.min(count, league.capacity)} max={Math.max(1, league.capacity)} aria-label="League capacity" /></div>
         {league.coed && Object.entries(league.gender_capacities || {}).map(([gender, limit]) => {
           const signedUp = rosterQuery.data?.filter(member => member.gender === gender).length;
