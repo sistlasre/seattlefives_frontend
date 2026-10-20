@@ -71,7 +71,7 @@ export function RegistrationForm({ league, onRegistered, onFormChanged }: {
       first_name: String(values.get("first_name") || "").trim(),
       last_name: String(values.get("last_name") || "").trim(),
       email: String(values.get("email") || "").trim(),
-      gender: values.get("gender") as Gender,
+      ...(league.coed ? { gender: values.get("gender") as Gender } : {}),
       answers, form_version: league.form_version, website: String(values.get("website") || ""),
     };
     if (!payload.first_name || !payload.last_name) { setMessage("First and last name are required."); return; }
@@ -91,8 +91,8 @@ export function RegistrationForm({ league, onRegistered, onFormChanged }: {
     } finally { lock.current = false; setPending(false); }
   }}>
     <p className="rounded-lg border border-border bg-secondary/50 p-4 text-sm text-muted-foreground">
-      No account required. Your first name, last initial, and selected gender appear in the public Player Pool.
-      Your email is private to event organizers. Organizers may use your full name, gender, and selected custom answers in a draft. Contact the organizer for changes or removal.
+      No account required. Your first name and last initial{league.coed ? ", along with your selected gender," : ""} appear in the public Player Pool.
+      Your email is private to event organizers. Organizers may use your full name{league.coed ? ", gender," : ""} and selected custom answers in a draft. Contact the organizer for changes or removal.
     </p>
     {unavailable && <p role="status" className="text-amber-200">{unavailable}</p>}
     <fieldset disabled={pending || !!unavailable || formChanged} className="space-y-5">
@@ -102,9 +102,9 @@ export function RegistrationForm({ league, onRegistered, onFormChanged }: {
         <label className="block space-y-2">Last name *<input className="form-control" name="last_name" required autoComplete="family-name" maxLength={100} /></label>
       </div>
       <label className="block space-y-2">Email *<input className="form-control" type="email" name="email" required autoComplete="email" maxLength={254} /></label>
-      <label className="block space-y-2">Gender *<select className="form-control" name="gender" required defaultValue="">
+      {league.coed && <label className="block space-y-2">Gender *<select className="form-control" name="gender" required defaultValue="">
         <option value="" disabled>Choose gender</option>{(Object.keys(genderLabels) as Gender[]).map(gender => <option key={gender} value={gender}>{genderLabels[gender]}</option>)}
-      </select></label>
+      </select></label>}
       <div className="honeypot" aria-hidden="true">
         <label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>

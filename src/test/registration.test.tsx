@@ -18,6 +18,20 @@ function fillAnswers() {
   fireEvent.click(screen.getByLabelText(/I agree/)); fireEvent.click(screen.getByLabelText("Saturday"));
 }
 describe("public registration", () => {
+  it.each(["league", "tournament"] as const)("registers for a non-coed %s without asking for or sending gender", async event_type => {
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse({ id: "reg-1", status: "active" }));
+    vi.stubGlobal("fetch", fetcher);
+    render(<RegistrationForm league={{ ...league, coed: false, event_type }} onRegistered={vi.fn()} onFormChanged={vi.fn()} />);
+    expect(screen.queryByLabelText("Gender *")).not.toBeInTheDocument();
+    expect(screen.getByText(/No account required/)).not.toHaveTextContent(/gender/i);
+    fireEvent.change(screen.getByLabelText("First name *"), { target: { value: "Alex" } });
+    fireEvent.change(screen.getByLabelText("Last name *"), { target: { value: "Smith" } });
+    fireEvent.change(screen.getByLabelText("Email *"), { target: { value: "alex@example.com" } });
+    fillAnswers();
+    fireEvent.click(screen.getByRole("button", { name: event_type === "tournament" ? "Join the tournament" : "Join the league" }));
+    await screen.findByText("You’re in the Player Pool.");
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).not.toHaveProperty("gender");
+  });
   it("submits typed dynamic answers, current form version, honeypot, and idempotency without authentication", async () => {
     const fetcher = vi.fn().mockResolvedValue(jsonResponse({ id: "reg-1", status: "active" }));
     vi.stubGlobal("fetch", fetcher);

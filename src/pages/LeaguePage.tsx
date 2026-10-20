@@ -35,12 +35,15 @@ export default function LeaguePage() {
         <section aria-labelledby="roster-heading">
           <div className="flex items-center gap-3 mb-5"><Users className="text-primary" /><h2 id="roster-heading" className="text-2xl font-bold">Player Pool</h2></div>
           <QueryState loading={rosterQuery.loading} error={rosterQuery.error} retry={rosterQuery.reload} />
-          {!rosterQuery.loading && !rosterQuery.error && <div className="grid sm:grid-cols-2 gap-4">
+          {!rosterQuery.loading && !rosterQuery.error && (league.coed ? <div className="grid sm:grid-cols-2 gap-4">
             {(Object.keys(genderLabels) as Gender[]).map(gender => {
               const members = rosterQuery.data?.filter(member => member.gender === gender) || [];
               return <div className="panel p-5" key={gender}><h3 className="font-bold flex justify-between">{genderLabels[gender]}<span className="text-muted-foreground">{members.length}</span></h3>{members.length ? <ul className="mt-4 grid grid-cols-2 gap-2 text-sm">{members.map(member => <li key={member.id}>{member.display_name}</li>)}</ul> : <p className="text-sm text-muted-foreground mt-3">No registrations yet.</p>}</div>;
             })}
-          </div>}
+          </div> : <div className="panel p-5">
+            <p className="font-bold">{rosterQuery.data?.length || 0} players</p>
+            {rosterQuery.data?.length ? <ul className="mt-4 grid grid-cols-2 gap-2 text-sm">{rosterQuery.data.map(member => <li key={member.id}>{member.display_name}</li>)}</ul> : <p className="text-sm text-muted-foreground mt-3">No registrations yet.</p>}
+          </div>)}
         </section>
         <Schedule slug={slug} />
       </div>

@@ -8,6 +8,27 @@ import { dateOnly, seattleTime } from "@/lib/format";
 import { jsonResponse, league } from "./fixtures";
 
 describe("public league experience", () => {
+  it.each(["league", "tournament"] as const)("shows one ungrouped player pool for a non-coed %s", async event_type => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
+      url.endsWith("/registrations") ? [{ id: "r1", display_name: "Alex E." }, { id: "r2", display_name: "Sam S.", gender: "woman" }]
+        : /\/(teams|games)$/.test(url) ? [] : { ...league, coed: false, event_type, gender_capacities: { man: 2 } },
+    ))));
+    render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
+    await screen.findByText("Alex E.");
+    expect(screen.getByText("Sam S.")).toBeInTheDocument();
+    expect(screen.getByText("2 players")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Male|Female|Non-binary|Other/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("progressbar", { name: "Male capacity" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Gender *")).not.toBeInTheDocument();
+  });
+  it("shows one empty-state message for a non-coed player pool", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
+      /\/(registrations|teams|games)$/.test(url) ? [] : { ...league, coed: false },
+    ))));
+    render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText("No registrations yet.")).toBeInTheDocument();
+    expect(screen.getAllByText("No registrations yet.")).toHaveLength(1);
+  });
   it("refreshes capacity meters after signup without losing the success message", async () => {
     let registered = false;
     const fetcher = vi.fn().mockImplementation((url: string, request?: RequestInit) => {
