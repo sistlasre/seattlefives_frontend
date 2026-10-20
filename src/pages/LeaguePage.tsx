@@ -23,9 +23,9 @@ export default function LeaguePage() {
   return <main className="max-w-7xl mx-auto px-6 py-12">
     <div className="border-b border-border pb-10 mb-10"><p className="eyebrow">{league.status} / {tournament ? "Tournament" : "League"} / {league.coed ? "Coed flag football" : "Flag football"}</p><h1 className="text-4xl md:text-6xl font-bold mt-4">{league.name}</h1><p className="max-w-3xl mt-6 text-lg text-muted-foreground whitespace-pre-line">{league.description}</p></div>
     {banner?.enabled && (banner.text.trim() || partnerLogo) && <aside aria-label="Event banner" className="panel mb-10 border-primary/40 bg-primary/10 p-5 md:p-8">
-      <div className="flex items-center justify-center gap-4 md:gap-8">
+      <div className="flex items-center justify-center">
         {banner.text.trim() && <p className="min-w-0 text-xl md:text-3xl font-bold whitespace-pre-line break-words">{banner.text}</p>}
-        {partnerLogo && <img src={partnerLogo} alt={banner.partner === "seattle_parks" ? "Seattle Parks & Recreation" : "Event partner"} className="w-28 sm:w-48 md:w-72 h-auto shrink-0 object-contain rounded-lg bg-white" loading="lazy" />}
+        {partnerLogo && <img src={partnerLogo} alt={banner.partner === "seattle_parks" ? "Seattle Parks & Recreation" : "Event partner"} className="w-28 sm:w-48 md:w-72 h-auto shrink-0 object-contain rounded-lg" loading="lazy" />}
       </div>
       {safeURL(banner.link_url) && <a href={safeURL(banner.link_url)} target="_blank" rel="noopener noreferrer" className="text-primary underline inline-block mt-4">Learn more <span className="sr-only">(opens in a new tab)</span></a>}
     </aside>}
