@@ -15,12 +15,8 @@ export default function Home() {
       <div className="relative max-w-7xl mx-auto px-6 py-20 md:py-32 grid md:grid-cols-[1.3fr_1fr] gap-14 items-center">
         <div>
           <p className="eyebrow mb-5">SEATTLE, WASHINGTON / FLAG FOOTBALL</p>
-          <h1 className="text-6xl md:text-8xl font-bold tracking-tighter leading-[.95]">Find your<br /><span className="text-primary">next five.</span></h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-lg mt-7 leading-relaxed">Good football. Better community. Find a league or tournament, meet your team, and make the field your favorite place to be.</p>
-          <div className="flex flex-wrap gap-3 mt-9">
-            <a className="action-link bg-primary text-primary-foreground" href="#leagues">Find your game <ArrowUpRight size={18} /></a>
-            <Link className="action-link border border-border bg-card" to="/draft">Draft central <ArrowUpRight size={18} /></Link>
-          </div>
+          <h1 className="text-6xl md:text-8xl font-bold tracking-tighter leading-[.95]">Find your<br /><span className="text-primary">5v5 league.</span></h1>
+          <p className="text-lg md:text-xl text-muted-foreground max-w-lg mt-7 leading-relaxed">Good football. Great community. Find a 5v5 league or tournament.</p>
         </div>
         <div className="relative aspect-[4/3] rounded-3xl football-field border border-primary/30 shadow-2xl flex items-center justify-center" aria-hidden="true">
           <div className="absolute inset-5 border-2 border-white/20 rounded-xl" />
@@ -47,11 +43,5 @@ export default function Home() {
       </div>
       {!!leagues?.some(league => league.status === "past") && <details className="mt-10 panel p-5"><summary className="cursor-pointer">Past seasons</summary><ul className="mt-4 space-y-3">{leagues.filter(league => league.status === "past").map(league => <li key={league.id}><Link className="text-primary underline" to={`/leagues/${encodeURIComponent(league.slug)}`}>{league.name}</Link></li>)}</ul></details>}
     </section>
-    <section className="border-t border-border bg-card/50">
-      <div className="max-w-7xl mx-auto px-6 py-14 grid md:grid-cols-3 gap-10">
-        {[{ icon: Flag, title: "A game for your city", text: "League details, field locations, and dates—all in one place." }, { icon: Users, title: "Find your people", text: "Register without creating an account. Join a team and get ready to play." }, { icon: Zap, title: "Follow every pick", text: "Captain queues, live draft boards, and the moment your team comes together." }].map(item => <div key={item.title}><item.icon className="text-primary mb-4" /><h3 className="text-xl font-bold">{item.title}</h3><p className="text-muted-foreground mt-3 leading-relaxed">{item.text}</p></div>)}
-      </div>
-    </section>
-    <section className="max-w-7xl mx-auto px-6 py-14"><p className="eyebrow">FROM THE SIDELINES</p><h2 className="text-3xl font-bold mt-2">More than a scoreboard.</h2><p className="text-muted-foreground mt-4">League photos and stories will live here as our seasons get underway.</p></section>
   </main>;
 }
