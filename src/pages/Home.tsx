@@ -14,19 +14,20 @@ export default function Home() {
       <div className="field-lines absolute inset-0 pointer-events-none" aria-hidden="true" />
       <div className="relative max-w-7xl mx-auto px-6 py-20 md:py-32 grid md:grid-cols-[1.3fr_1fr] gap-14 items-center">
         <div>
-          <p className="eyebrow mb-5">SEATTLE, WASHINGTON / FLAG FOOTBALL</p>
-          <h1 className="text-6xl md:text-8xl font-bold tracking-tighter leading-[.95]">Find your<br /><span className="text-primary">5v5 league.</span></h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-lg mt-7 leading-relaxed">Good football. Great community. Find a 5v5 league or tournament.</p>
+          <p className="eyebrow mb-5">SEATTLE, WASHINGTON</p>
+          <h1 className="text-6xl md:text-8xl font-bold tracking-tighter leading-[.95]">Find a<br /><span className="text-primary">5v5 league.</span></h1>
+          <p className="text-lg md:text-xl text-muted-foreground max-w-lg mt-7 leading-relaxed">
+            While the 5v5 format is becoming increasingly popular throughout the nation, there is still a lack of adoption/knowledge about it in Seattle.
+            This website is meant to give people an opportunity to find more leagues or tournaments that run this format.
+          </p>
         </div>
         <div className="relative aspect-[4/3] rounded-3xl football-field border border-primary/30 shadow-2xl flex items-center justify-center" aria-hidden="true">
-          <div className="absolute inset-5 border-2 border-white/20 rounded-xl" />
-          <div className="text-center relative"><img src="/seattle_fives_logo.png" alt="Seattle Fives" width={250} height={250} className="object-contain" /></div>
-          <span className="absolute left-8 top-8 font-mono text-white/40 text-sm">SEA / 05</span>
+          <img src="/community_picture.jpg" alt="Seattle Fives Community" className="object-contain" />
         </div>
       </div>
     </section>
-    <section id="leagues" className="max-w-7xl mx-auto px-6 py-16 scroll-mt-20">
-      <div className="flex flex-wrap justify-between gap-4 items-end mb-8"><div><p className="eyebrow">GET IN THE GAME</p><h2 className="text-4xl font-bold mt-2">Leagues & tournaments</h2></div><p className="text-muted-foreground">Your next game starts here.</p></div>
+    <section id="leagues" className="max-w-7xl mx-auto px-6 py-8 scroll-mt-20">
+      <div className="flex flex-wrap justify-between gap-4 items-end mb-8"><div><h2 className="text-4xl font-bold mt-2">Leagues & Tournaments</h2></div></div>
       <QueryState loading={loading} error={error} retry={reload} />
       {!loading && !error && active.length === 0 && <div className="panel p-8"><h3 className="text-xl font-bold">The next season is taking shape.</h3><p className="text-muted-foreground mt-2">Check back for upcoming league announcements and registration.</p></div>}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

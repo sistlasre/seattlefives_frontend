@@ -88,8 +88,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: hsl(var(--primary));
 button:disabled { cursor: not-allowed; }
 .hero { background: radial-gradient(ellipse at 80% 50%, #123b36 0%, transparent 55%); }
 .field-lines { background: repeating-linear-gradient(90deg, transparent, transparent calc(10% - 1px), #ffffff05 calc(10% - 1px), #ffffff05 10%); }
-.football-field { background: repeating-linear-gradient(0deg, #174437 0px, #174437 36px, #1b4c3e 36px, #1b4c3e 72px); transform: rotate(-3deg); }
-.football-field::after { content: ""; position: absolute; inset: 20px; background: repeating-linear-gradient(90deg, transparent 0%, transparent 19.6%, #ffffff16 19.6%, #ffffff16 20%); pointer-events: none; }
+.football-field { transform: rotate(-3deg); }
+.football-field::after { content: ""; position: absolute; inset: 20px; pointer-events: none; }
 .honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .skip-link { position: fixed; left: 1rem; top: -100px; z-index: 100; background: hsl(var(--primary)); color: hsl(var(--background)); padding: .75rem 1rem; border-radius: .5rem; }
 .skip-link:focus { top: 1rem; }

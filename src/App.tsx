@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useEffect, type ErrorInfo, type ReactNode } from "react";
 import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
 import SiteHeader from "./components/SiteHeader";
+import SiteFooter from "./components/SiteFooter";
 import { Toaster } from "@/components/ui/toaster";
 import Home from "./pages/Home";
 import LeaguePage from "./pages/LeaguePage";
@@ -38,7 +39,7 @@ function Site() {
         <Route path="*" element={<main className="max-w-5xl mx-auto px-6 py-20"><p className="eyebrow">404 / OFF THE FIELD</p><h1 className="text-4xl font-bold my-5">We couldn’t find that page.</h1><Link className="text-primary underline" to="/">Back to leagues</Link></main>} />
       </Routes></Suspense></ErrorBoundary>
     </div>
-    <footer className="border-t border-border"><div className="max-w-7xl mx-auto px-6 py-8 flex flex-wrap gap-4 justify-between text-sm text-muted-foreground"><p>Seattle Fives · Flag football. Your people.</p><p>Built for the game. Rooted in Seattle.</p></div></footer>
+    <SiteFooter />
     <Toaster />
   </div>;
 }
