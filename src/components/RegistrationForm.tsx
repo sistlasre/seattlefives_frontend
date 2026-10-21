@@ -35,7 +35,7 @@ export function DynamicField({ field, value, onChange, error }: {
         step={field.type === "number" ? "any" : undefined} value={textValue}
         onChange={event => onChange(field.type === "number" && event.target.value !== "" ? Number(event.target.value) : event.target.value)} />;
   const label = <>{field.label}{field.required && <span aria-hidden="true"> *</span>}</>;
-  const hints = <>{field.help_text && <p id={helpId} className="text-sm text-muted-foreground">{field.help_text}</p>}{error && <p id={errorId} className="text-sm text-red-300">{error}</p>}</>;
+  const hints = <>{field.help_text && <p id={helpId} className="text-sm text-muted-foreground [&>a]:text-primary [&>a]:underline [&>a]:underline-offset-4 hover:[&>a]:opacity-80" dangerouslySetInnerHTML={{ __html: field.help_text }} />}{error && <p id={errorId} className="text-sm text-red-300">{error}</p>}</>;
   return group ? <fieldset className="space-y-2"><legend className="font-medium mb-2">{label}</legend>{control}{hints}</fieldset>
     : <div className="space-y-2"><label className={field.type === "checkbox" ? "flex gap-3 items-center" : "block font-medium"} htmlFor={id}>
       {field.type === "checkbox" ? <>{control}{label}</> : label}
