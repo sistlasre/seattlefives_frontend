@@ -5,27 +5,13 @@ import { dateOnly } from "@/lib/format";
 import { registrationAvailability } from "@/lib/registration";
 import type { League } from "@/lib/types";
 import { QueryState } from "@/components/QueryState";
+import HeroSection from "@/components/HeroSection";
 
 export default function Home() {
   const { data: leagues, loading, error, reload } = useApi<League[]>("/leagues");
   const active = leagues?.filter(league => league.status !== "past") || [];
   return <main>
-    <section className="hero relative overflow-hidden border-b border-border">
-      <div className="field-lines absolute inset-0 pointer-events-none" aria-hidden="true" />
-      <div className="relative max-w-7xl mx-auto px-6 py-20 md:py-32 grid md:grid-cols-[1.3fr_1fr] gap-14 items-center">
-        <div>
-          <p className="eyebrow mb-5">SEATTLE, WASHINGTON</p>
-          <h1 className="text-6xl md:text-8xl font-bold tracking-tighter leading-[.95]">Find a<br /><span className="text-primary">5v5 league.</span></h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-lg mt-7 leading-relaxed">
-            While the 5v5 format is becoming increasingly popular throughout the nation, there is still a lack of adoption/knowledge about it in Seattle.
-            This website is meant to give people an opportunity to find more leagues or tournaments that run this format.
-          </p>
-        </div>
-        <div className="relative aspect-[4/3] rounded-3xl football-field border border-primary/30 shadow-2xl flex items-center justify-center" aria-hidden="true">
-          <img src="/community_picture.jpg" alt="Seattle Fives Community" className="object-contain" />
-        </div>
-      </div>
-    </section>
+    <HeroSection />
     <section id="leagues" className="max-w-7xl mx-auto px-6 py-8 scroll-mt-20">
       <div className="flex flex-wrap justify-between gap-4 items-end mb-8"><div><h2 className="text-4xl font-bold mt-2">Leagues & Tournaments</h2></div></div>
       <QueryState loading={loading} error={error} retry={reload} />

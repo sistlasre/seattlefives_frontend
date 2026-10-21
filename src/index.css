@@ -2,82 +2,77 @@
 @tailwind components;
 @tailwind utilities;
 
-
 @layer base {
   :root {
-    --background: 218 52% 8%;
-    --foreground: 210 40% 96%;
+    --background: 218 32% 16%;         /* Lighter, airy midnight slate */
+    --foreground: 210 40% 98%;
 
-    --card: 218 38% 12%;
-    --card-foreground: 210 40% 96%;
+    --card: 218 30% 21%;               /* Noticeably lighter surface for cards to float */
+    --card-foreground: 210 40% 98%;
 
-    --popover: 230 20% 10%;
-    --popover-foreground: 210 40% 96%;
+    --popover: 218 30% 21%;
+    --popover-foreground: 210 40% 98%;
 
-    --primary: 142 70% 45%;
-    --primary-foreground: 230 25% 7%;
+    --primary: 152 80% 48%;           /* Vivid Action Green */
+    --primary-foreground: 218 32% 16%;
 
-    --secondary: 230 15% 18%;
-    --secondary-foreground: 210 40% 96%;
+    --secondary: 215 25% 28%;         /* Soft slate secondary */
+    --secondary-foreground: 210 40% 98%;
 
-    --muted: 230 15% 15%;
-    --muted-foreground: 215 18% 69%;
+    --muted: 215 25% 24%;
+    --muted-foreground: 215 20% 75%;    /* High contrast, bright readable text */
 
-    --accent: 262 80% 55%;
+    --accent: 210 100% 60%;           /* Lighter Electric Seahawks Blue */
     --accent-foreground: 210 40% 98%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 230 15% 18%;
-    --input: 230 15% 18%;
-    --ring: 142 70% 45%;
+    --border: 215 25% 32% / 0.6;      /* Lighter, defined borders */
+    --input: 215 25% 26%;
+    --ring: 152 80% 48%;
 
-    --radius: 0.75rem;
-
-    --sidebar-background: 230 20% 10%;
-    --sidebar-foreground: 210 40% 96%;
-    --sidebar-primary: 142 70% 45%;
-    --sidebar-primary-foreground: 230 25% 7%;
-    --sidebar-accent: 230 15% 15%;
-    --sidebar-accent-foreground: 210 40% 96%;
-    --sidebar-border: 230 15% 18%;
-    --sidebar-ring: 142 70% 45%;
-
-    --draft-active: 142 70% 45%;
-    --draft-waiting: 45 93% 47%;
-    --draft-completed: 262 80% 55%;
+    --radius: 1.25rem;
   }
 
   .dark {
-    --background: 230 25% 7%;
-    --foreground: 210 40% 96%;
-    --card: 230 20% 10%;
-    --card-foreground: 210 40% 96%;
-    --popover: 230 20% 10%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 142 70% 45%;
-    --primary-foreground: 230 25% 7%;
-    --secondary: 230 15% 18%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 230 15% 15%;
-    --muted-foreground: 215 15% 55%;
-    --accent: 262 80% 55%;
+    --background: 218 32% 16%;
+    --foreground: 210 40% 98%;
+    --card: 218 30% 21%;
+    --card-foreground: 210 40% 98%;
+    --popover: 218 30% 21%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 152 80% 48%;
+    --primary-foreground: 218 32% 16%;
+    --secondary: 215 25% 28%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 215 25% 24%;
+    --muted-foreground: 215 20% 75%;
+    --accent: 210 100% 60%;
     --accent-foreground: 210 40% 98%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 230 15% 18%;
-    --input: 230 15% 18%;
-    --ring: 142 70% 45%;
+    --border: 215 25% 32% / 0.6;
+    --input: 215 25% 26%;
+    --ring: 152 80% 48%;
   }
 }
 
 @layer components {
-  .panel { @apply rounded-2xl border border-border bg-card; }
-  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.18em] text-primary; }
-  .tag { @apply inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary; }
-  .action-link { @apply inline-flex items-center justify-center gap-3 rounded-lg px-5 py-3 text-sm font-bold transition-colors hover:brightness-110; }
-  .form-control { @apply block w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base text-foreground outline-none focus:ring-2 focus:ring-primary disabled:opacity-50; }
+  /* Sleeker cards with a subtle inner highlight */
+  .panel {
+    @apply rounded-3xl border border-white/[0.08] bg-card/60 backdrop-blur-xl shadow-2xl shadow-black/40 transition-all duration-300 hover:border-white/20 hover:bg-card/80;
+  }
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-[0.2em] text-primary/90;
+  }
+  .tag {
+    @apply inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary backdrop-blur-md;
+  }
+  .action-link {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-xl px-5 py-3 text-sm font-bold transition-all duration-200 active:scale-[0.98] shadow-lg shadow-primary/10 hover:shadow-primary/25 hover:brightness-105;
+  }
+  .form-control {
+    @apply block w-full rounded-xl border border-white/10 bg-background/50 px-4 py-3 text-base text-foreground outline-none backdrop-blur-sm transition-all focus:border-primary/50 focus:ring-4 focus:ring-primary/10 disabled:opacity-50;
+  }
 }
 
 html { scroll-behavior: smooth; color-scheme: dark; }
@@ -86,8 +81,10 @@ button, input, select, textarea { font: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
 input[type="checkbox"], input[type="radio"] { accent-color: hsl(var(--primary)); width: 1rem; height: 1rem; flex-shrink: 0; }
 button:disabled { cursor: not-allowed; }
-.hero { background: radial-gradient(ellipse at 80% 50%, #123b36 0%, transparent 55%); }
-.field-lines { background: repeating-linear-gradient(90deg, transparent, transparent calc(10% - 1px), #ffffff05 calc(10% - 1px), #ffffff05 10%); }
+/* Modern glowing background gradients */
+.hero {
+  background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.18) 0%, rgba(56, 189, 248, 0.12) 45%, transparent 75%);
+}
 .football-field { transform: rotate(-3deg); }
 .football-field::after { content: ""; position: absolute; inset: 20px; pointer-events: none; }
 .honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
