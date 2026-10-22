@@ -20,7 +20,6 @@ export default function Home() {
         {active.map(league => <Link key={league.id} to={`/leagues/${encodeURIComponent(league.slug)}`} className="panel group p-7 hover:border-primary/60 transition-colors flex flex-col">
           <div className="flex justify-between mb-6"><span className="tag">{league.coed ? "COED · " : ""}{league.event_type === "tournament" ? "TOURNAMENT" : "LEAGUE"} · {league.status.toUpperCase()}</span><ArrowUpRight className="text-muted-foreground group-hover:text-primary" /></div>
           <h3 className="text-2xl font-bold mb-3">{league.name}</h3>
-          <p className="text-muted-foreground text-sm line-clamp-3 mb-6">{league.description}</p>
           <div className="mt-auto border-t border-border pt-5 space-y-2 text-sm">
             <p>{dateOnly(league.start_date)}{league.event_type !== "tournament" && <> — {dateOnly(league.end_date)}</>}</p>
             <p className="text-muted-foreground">{league.locations.map(location => location.name).join(" · ") || "Location to be announced"}</p>

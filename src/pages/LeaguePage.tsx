@@ -24,7 +24,7 @@ export default function LeaguePage() {
     <div className="border-b border-border pb-10 mb-10">
       <p className="eyebrow">{league.status} | {tournament ? "Tournament" : "League"} | {league.coed ? "Coed Flag Football" : "Flag Football"}</p>
       <h1 className="text-4xl md:text-6xl font-bold mt-4">{league.name}</h1>
-      <p className="max-w-3xl mt-6 text-lg text-muted-foreground whitespace-pre-line [&>a]:text-primary [&>a]:underline [&>a]:underline-offset-4 hover:[&>a]:opacity-80" dangerouslySetInnerHTML={{ __html: league.description }} />
+      <p className="mt-6 text-lg text-muted-foreground whitespace-pre-line [&>a]:text-primary [&>a]:underline [&>a]:underline-offset-4 hover:[&>a]:opacity-80" dangerouslySetInnerHTML={{ __html: league.description }} />
     </div>
     {banner?.enabled && (banner.text.trim() || partnerLogo) && <aside aria-label="Event banner" className="panel mb-10 border-primary/40 bg-primary/10 p-5 md:p-8">
       <div className="flex items-center justify-center">
