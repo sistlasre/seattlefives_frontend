@@ -10,6 +10,7 @@ import JoinDraft from "./pages/JoinDraft";
 const CaptainDraft = lazy(() => import("./pages/CaptainDraft"));
 const DraftBoard = lazy(() => import("./pages/DraftBoard"));
 const ModeratorDraft = lazy(() => import("./pages/ModeratorDraft"));
+const RulesPage = lazy(() => import("./pages/RulesPage"));
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -29,6 +30,7 @@ function Site() {
     <div id="main-content" className="flex-1" tabIndex={-1}>
       <ErrorBoundary key={location.pathname}><Suspense fallback={<p className="p-12 text-center" role="status">Loading…</p>}><Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/rules" element={<RulesPage />} />
         <Route path="/leagues/:slug" element={<LeaguePage key={location.pathname} />} />
         <Route path="/draft" element={<DraftEntry />} />
         <Route path="/draft/join" element={<JoinDraft />} />

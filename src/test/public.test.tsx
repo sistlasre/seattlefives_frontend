@@ -99,7 +99,7 @@ describe("public league experience", () => {
     render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
     await screen.findByRole("heading", { name: "Player Pool" });
     await screen.findByText("Alex E.");
-    expect(screen.getByRole("heading", { name: "Tournament day" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tournament Day" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Male/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Female/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Non-binary/ })).toBeInTheDocument();

@@ -13,12 +13,13 @@ The versioned `.env.development` and `.env.production` already point to **https:
 Draft views use **three-second HTTP polling** in both environments. There is no WebSocket/ticket endpoint; old `VITE_WS_URL` settings are ignored. Timers and online/visibility listeners are removed on navigation away.
 
 ## Production deployment
-Vercel deployments use the root `vercel.json` to rewrite `/leagues/:path*` and `/draft/:path*` to `/index.html`, allowing direct links and page refreshes to reach React Router. These rules do not rewrite `/assets/*`, so missing bundles still return real 404s. Redeploy after changing this configuration; if adding another top-level application route, add its rewrite too.
+Vercel deployments use the root `vercel.json` to rewrite `/rules`, `/leagues/:path*` and `/draft/:path*` to `/index.html`, allowing direct links and page refreshes to reach React Router. These rules do not rewrite `/assets/*`, so missing bundles still return real 404s. Redeploy after changing this configuration; if adding another top-level application route, add its rewrite too.
 Deploy this repository to **https://www.seattlefives.com** using **npm run build** and publish **dist/**. The versioned `.env.production` configures clean hosting-provider builds. Existing hosting-provider `VITE_*` variables override file settings; update any stale `VITE_API_URL`. Ignored `.env.production.local` also overrides `.env.production`. Restart Vite/rebuild after changing configuration. Vite values are public browser configuration, never credentials.
 
 Backend CORS already allows www.seattlefives.com and admin.seattlefives.com. A provider preview URL or non-www domain is a different origin and must be explicitly added to backend `additional_origins` if used. Allow fetches to `https://h3ocuqdtx4.execute-api.us-east-1.amazonaws.com` in any hosting CSP. Configure SPA fallback to `index.html` for application routes, without rewriting missing `/assets/*` files. `npm run preview` serves the production build at http://localhost:5173 (stop the dev server first). No AWS deployment is performed by this repository.
 
 ## Routes
+- `/rules`: admin-managed page title, Markdown introduction and ordered rules sections fetched from `GET /api/rules`. Uses CommonMark and GitHub-flavored Markdown (tables, task lists, strikethrough), matching admin previews. Raw HTML and unsafe URL schemes are not rendered. Displays loading, retryable errors and an empty state before rules are published.
 - `/`: visible current/upcoming leagues, past seasons, and a reserved future media section.
 - `/leagues/:slug`: public league details, optional configured Seattle Parks & Recreation banner, dates/locations, capacity, gender-grouped roster, registration, schedule, and results.
 - `/draft`: draft entry, captain join, and public-board access.

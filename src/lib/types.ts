@@ -1,3 +1,5 @@
+export interface RulesSection { id: string; title: string; description: string }
+export interface RulesPage { title: string; description: string; sections: RulesSection[]; version: number }
 export type Gender = "man" | "woman" | "non-binary" | "undisclosed";
 export const genderLabels: Record<Gender, string> = { man: "Male", woman: "Female", "non-binary": "Non-binary", undisclosed: "Other" };
 export type Answer = string | number | boolean | string[];

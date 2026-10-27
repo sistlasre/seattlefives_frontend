@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { Eye, EyeOff, Users } from "lucide-react";
+import { Eye, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function DraftEntry() {

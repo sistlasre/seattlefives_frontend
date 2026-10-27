@@ -18,7 +18,7 @@ export default function SiteHeader() {
         {open ? <X aria-hidden="true" size={24} /> : <Menu aria-hidden="true" size={24} />}
       </button>
       <nav id="main-navigation" aria-label="Main navigation" className={`${open ? "flex" : "hidden"} w-full flex-col gap-2 border-t border-border pt-3 md:flex md:w-auto md:flex-row md:items-center md:border-0 md:pt-0 lg:gap-3`}>
-        {[{ to: "/", label: "Leagues & Tournaments", end: true }, { to: "/draft", label: "Draft Central" }].map(link => <NavLink key={link.to} to={link.to} end={link.end} onClick={close} className={({ isActive }) => `rounded-lg border px-4 py-3 text-base lg:text-lg font-bold transition-colors ${isActive ? "border-primary/30 bg-primary/10 text-primary" : "border-transparent text-foreground hover:border-border hover:bg-secondary"}`}>{link.label}</NavLink>)}
+        {[{ to: "/", label: "Leagues & Tournaments", end: true }, { to: "/rules", label: "Rules" }, { to: "/draft", label: "Draft Central" }].map(link => <NavLink key={link.to} to={link.to} end={link.end} onClick={close} className={({ isActive }) => `rounded-lg border px-4 py-3 text-base lg:text-lg font-bold transition-colors ${isActive ? "border-primary/30 bg-primary/10 text-primary" : "border-transparent text-foreground hover:border-border hover:bg-secondary"}`}>{link.label}</NavLink>)}
       </nav>
     </div>
   </header>;

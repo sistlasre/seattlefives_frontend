@@ -14,7 +14,7 @@ describe("responsive site navigation", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(navigation).not.toHaveClass("hidden");
-    const draft = screen.getByRole("link", { name: "Draft" });
+    const draft = screen.getByRole("link", { name: "Draft Central" });
     draft.focus();
     fireEvent.keyDown(draft, { key: "Escape" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -26,15 +26,15 @@ describe("responsive site navigation", () => {
 
   it("closes after navigation and highlights the active destination", () => {
     render(<MemoryRouter><SiteHeader /></MemoryRouter>);
-    expect(screen.getByRole("link", { name: "Leagues & tournaments" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Leagues & Tournaments" })).toHaveAttribute("aria-current", "page");
     const toggle = screen.getByRole("button", { name: "Open navigation" });
     fireEvent.click(toggle);
-    fireEvent.click(screen.getByRole("link", { name: "Draft" }));
+    fireEvent.click(screen.getByRole("link", { name: "Draft Central" }));
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("link", { name: "Draft" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Draft Central" })).toHaveAttribute("aria-current", "page");
     fireEvent.click(toggle);
     fireEvent.click(screen.getByRole("link", { name: "Seattle Fives home" }));
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("link", { name: "Leagues & tournaments" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Leagues & Tournaments" })).toHaveAttribute("aria-current", "page");
   });
 });

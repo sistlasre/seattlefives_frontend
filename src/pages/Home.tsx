@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Users, Zap } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { dateOnly } from "@/lib/format";
 import { registrationAvailability } from "@/lib/registration";
