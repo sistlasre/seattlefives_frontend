@@ -98,7 +98,6 @@ export default function LeaguePage() {
         })}
         {(league.registration_starts_at || league.registration_ends_at) && <p className="text-sm text-muted-foreground mb-5">Registration window<br />{league.registration_starts_at && <>Opens {seattleTime(league.registration_starts_at)}<br /></>}{league.registration_ends_at && <>Closes {seattleTime(league.registration_ends_at)}</>}</p>}
         <RegistrationForm league={league} onRegistered={() => { leagueQuery.reload(); rosterQuery.reload(); }} onFormChanged={() => { /* Do not erase entered answers; show refresh instruction. */ }} />
-        {league.contact_email && <p className="text-sm text-muted-foreground mt-6">Questions or changes? <a className="text-primary underline" href={`mailto:${encodeURIComponent(league.contact_email)}`}>Contact the organizer</a>.</p>}
       </aside>
     </div>
   </main>;
