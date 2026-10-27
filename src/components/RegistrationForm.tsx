@@ -91,7 +91,7 @@ export function RegistrationForm({ league, onRegistered, onFormChanged }: {
     } finally { lock.current = false; setPending(false); }
   }}>
     <p className="rounded-lg border border-border bg-secondary/50 p-4 text-sm text-muted-foreground">
-      No account required. Your first name and last initial{league.coed ? ", along with your selected gender," : ""} appear in the public Player Pool.
+      No account required. Your first name and last initial{league.coed ? ", along with your selected gender," : ""} appear in the public player pool.
       Your email is private to event organizers. Organizers may use your full name{league.coed ? ", gender," : ""} and selected custom answers in a draft. Contact the organizer for changes or removal.
     </p>
     {unavailable && <p role="status" className="text-amber-200">{unavailable}</p>}

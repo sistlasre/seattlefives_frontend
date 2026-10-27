@@ -117,11 +117,11 @@ export function Schedule({ slug }: { slug: string }) {
   const sorted = [...(games.data || [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   return <section aria-labelledby="schedule-heading" className="space-y-5">
     <div className="flex flex-wrap justify-between items-center gap-4">
-      <div><h2 id="schedule-heading" className="text-2xl font-bold">Schedule & results</h2><p className="text-sm text-muted-foreground mt-1">All times Pacific · America/Los_Angeles</p></div>
+      <div><h2 id="schedule-heading" className="text-2xl font-bold">Schedule</h2></div>
       <div className="flex flex-wrap gap-3"><label className="text-sm">Team<select className="form-control mt-1" value={team} onChange={event => setTeam(event.target.value)}><option value="">All teams</option>{teams.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label className="text-sm">Week<select className="form-control mt-1" value={week} onChange={event => setWeek(event.target.value)}><option value="">All weeks</option>{weeks.map(item => <option key={item} value={item}>Week {item}</option>)}</select></label></div>
     </div>
     <QueryState loading={games.loading || teams.loading} error={games.error || teams.error || allGames.error} retry={() => { games.reload(); teams.reload(); allGames.reload(); }} />
-    {!games.loading && !games.error && !sorted.length && <p className="panel p-6 text-muted-foreground">No games match these filters. Check back as the schedule is announced.</p>}
+    {!games.loading && !games.error && !sorted.length && <p className="panel p-6 text-muted-foreground">No games match these filters. Check again when the schedule is announced.</p>}
     {!games.loading && sorted.map(game => <article className="panel p-5" key={game.id}>
       <div className="flex justify-between flex-wrap gap-2 text-xs uppercase tracking-widest text-muted-foreground"><span>Week {game.week} · {seattleTime(game.starts_at)}</span><span className={game.status === "final" ? "text-primary" : ""}>{game.status}</span></div>
       <div className="flex items-center justify-between gap-4 my-4"><p className="font-bold">{teamName(game.home_team_id)} <span className="text-muted-foreground font-normal mx-2">vs</span> {teamName(game.away_team_id)}</p><p className="font-mono text-2xl whitespace-nowrap">{game.home_score ?? "—"} : {game.away_score ?? "—"}</p></div>
