@@ -6,7 +6,7 @@ import type { RulesPage as RulesPageData } from "@/lib/types";
 export default function RulesPage() {
   const { data: page, loading, error, reload } = useApi<RulesPageData>("/rules");
   return <main className="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-    <p className="eyebrow">Seattle Fives / On the field</p>
+    <p className="eyebrow">Seattle Fives | Gameplay</p>
     <h1 className="text-4xl sm:text-5xl font-bold mt-3 mb-8">{page?.title || "Rules"}</h1>
     <QueryState loading={loading} error={error} retry={reload} />
     {page && !loading && !error && <>
