@@ -22,7 +22,7 @@ export default function LeaguePage() {
   const partnerLogo = banner?.partner === "seattle_parks" ? "/seattle_parks_logo.png" : safeURL(banner?.image_url);
   return <main className="max-w-7xl mx-auto px-6 py-12">
     <div className="border-b border-border pb-10 mb-10">
-      <p className="eyebrow">{league.status} | {tournament ? "Tournament" : "League"} | {league.coed ? "Coed Flag Football" : "Flag Football"}</p>
+      <p className="eyebrow">{league.status} {league.coed ? "Coed Flag Football" : "Flag Football"} {tournament ? "Tournament" : "League"} </p>
       <h1 className="text-4xl md:text-6xl font-bold mt-4">{league.name}</h1>
       <p className="mt-6 text-lg text-muted-foreground whitespace-pre-line [&>a]:text-primary [&>a]:underline [&>a]:underline-offset-4 hover:[&>a]:opacity-80" dangerouslySetInnerHTML={{ __html: league.description }} />
     </div>
