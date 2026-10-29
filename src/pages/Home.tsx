@@ -29,7 +29,7 @@ export default function Home() {
             <p>{dateOnly(league.start_date)}{league.event_type !== "tournament" && <> — {dateOnly(league.end_date)}</>}</p>
             <p className="text-muted-foreground">{league.locations.map(location => location.name).join(" · ") || "TBD"}</p>
             <p className={registrationAvailability(league) ? "text-accent" : "text-primary"}>
-                {registrationAvailability(league) ||
+                {registrationAvailability(league) || (league.signup_count >= league.capacity ? "At capacity · Join the waitlist" : null) ||
                     (() => {
                         const spots = Math.max(0, league.capacity - league.signup_count);
                         return `${spots} spot${spots === 1 ? "" : "s"} available`;

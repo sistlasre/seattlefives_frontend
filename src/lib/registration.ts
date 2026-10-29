@@ -1,10 +1,9 @@
 import type { Answer, FormField, League } from "./types";
 
 export function registrationAvailability(league: League, now = Date.now()): string | null {
-  if (!league.registration_open) return "Registration is closed.";
-  if (league.signup_count >= league.capacity) return "This league is full.";
+  if (!league.registration_open || league.status === "past") return "Registration is closed.";
   if (league.registration_starts_at && now < Date.parse(league.registration_starts_at)) return "Registration has not opened yet.";
-  if (league.registration_ends_at && now > Date.parse(league.registration_ends_at)) return "Registration has closed.";
+  if (league.registration_ends_at && now >= Date.parse(league.registration_ends_at)) return "Registration has closed.";
   return null;
 }
 export function validateAnswers(fields: FormField[], answers: Record<string, Answer>): Record<string, string> {

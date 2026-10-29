@@ -17,7 +17,8 @@ export interface League {
   contact_email: string; banner: { enabled: boolean; text: string; partner?: "" | "seattle_parks"; image_url: string; link_url: string };
   form_fields: FormField[]; form_version: number; version: number;
 }
-export interface PublicRegistration { id: string; display_name: string; gender?: Gender }
+export type RegistrationStatus = "active" | "waitlist" | "sublist";
+export interface PublicRegistration { id: string; display_name: string; gender?: Gender; status?: RegistrationStatus }
 export interface Team { id: string; name: string; color: string }
 export interface Game {
   id: string; week: number; starts_at: string; duration_minutes: number; location: string; field: string;

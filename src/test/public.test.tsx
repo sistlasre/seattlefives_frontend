@@ -8,6 +8,37 @@ import { dateOnly, seattleTime } from "@/lib/format";
 import { jsonResponse, league } from "./fixtures";
 
 describe("public league experience", () => {
+  it.each([true, false])("separates active, waitlist and substitutes with coed=%s", async coed => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
+      url.endsWith("/registrations") ? [
+        { id: "a", display_name: "Active A.", gender: "man", status: "active" },
+        { id: "w", display_name: "Waiting W.", gender: "woman", status: "waitlist" },
+        { id: "s", display_name: "Sub S.", gender: "non-binary", status: "sublist" },
+      ] : /\/(teams|games)$/.test(url) ? [] : { ...league, coed, signup_count: 1, gender_capacities: coed ? { man: 2, woman: 1 } : {} },
+    ))));
+    render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
+    await screen.findByText("Waiting W.");
+    const pool = within(screen.getByRole("region", { name: "Player Pool" }));
+    const waitlist = within(screen.getByRole("region", { name: "Waitlist" }));
+    const substitutes = within(screen.getByRole("region", { name: "Substitute List" }));
+    expect(pool.getByText("Active A.")).toBeInTheDocument();
+    expect(pool.queryByText("Waiting W.")).not.toBeInTheDocument();
+    expect(pool.queryByText("Sub S.")).not.toBeInTheDocument();
+    expect(waitlist.getByText("Waiting W.")).toBeInTheDocument();
+    expect(substitutes.getByText("Sub S.")).toBeInTheDocument();
+    if (coed) {
+      expect(waitlist.getAllByRole("heading")).toHaveLength(2);
+      expect(waitlist.getByRole("heading", { name: /Female/ })).toBeInTheDocument();
+      expect(substitutes.getAllByRole("heading")).toHaveLength(2);
+      expect(substitutes.getByRole("heading", { name: /Non-binary/ })).toBeInTheDocument();
+      expect(screen.getByRole("progressbar", { name: "Female capacity" })).toHaveAttribute("value", "0");
+      fireEvent.change(screen.getByLabelText("Gender *"), { target: { value: "woman" } });
+      expect(screen.getByRole("button", { name: "Join the league" })).toBeEnabled();
+    } else {
+      expect(waitlist.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+      expect(substitutes.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+    }
+  });
   it.each(["", "seattle_parks"] as const)("shows custom banner text followed by the optional %j partner logo", async partner => {
     const banner = { enabled: true, text: "Join us on the field!", partner, image_url: "", link_url: "https://www.seattle.gov/parks" };
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
