@@ -2,12 +2,13 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { CalendarClock, CalendarDays, MapPin, Users } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
-import { pathPart, safeURL } from "@/lib/api";
+import { calendarSubscriptionURL, pathPart, safeURL } from "@/lib/api";
 import { dateOnly, seattleTime } from "@/lib/format";
 import type { Game, Gender, League, PublicRegistration, Team } from "@/lib/types";
 import { genderLabels } from "@/lib/types";
 import { RegistrationForm } from "@/components/RegistrationForm";
 import { QueryState } from "@/components/QueryState";
+import { CalendarSubscription } from "@/components/CalendarSubscription";
 
 
 export default function LeaguePage() {
@@ -89,7 +90,7 @@ export default function LeaguePage() {
             <PlayerList players={rosterQuery.data?.filter(member => member.status === "sublist") || []} coed={league.coed} populatedOnly emptyMessage="No players on the substitute list yet." />
           </section>}
         </>}
-        <Schedule slug={slug} />
+        <Schedule key={league.id} slug={slug} leagueId={league.id} />
       </div>
       <aside className="panel p-6 md:p-8" id="register">
         <h2 className="text-3xl font-bold mt-2 mb-5">Registration</h2>
@@ -123,7 +124,7 @@ function PlayerList({ players, coed, populatedOnly = false, emptyMessage = "No r
     })}
   </div>;
 }
-export function Schedule({ slug }: { slug: string }) {
+export function Schedule({ slug, leagueId }: { slug: string; leagueId: string }) {
   const [team, setTeam] = useState(""), [week, setWeek] = useState("");
   const teams = useApi<Team[]>(`/leagues/${pathPart(slug)}/teams`);
   const allGames = useApi<Game[]>(`/leagues/${pathPart(slug)}/games`);
@@ -135,6 +136,8 @@ export function Schedule({ slug }: { slug: string }) {
   const weeks = [...new Set(allGames.data?.map(game => game.week) || [])].sort((a, b) => a - b);
   const teamName = (id: string) => teams.data?.find(item => item.id === id)?.name || "Team";
   const sorted = [...(games.data || [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const selectedTeam = !teams.error && teams.data?.find(item => item.id === team);
+  const subscriptionURL = selectedTeam ? calendarSubscriptionURL(leagueId, selectedTeam.id) : "";
   return <section aria-labelledby="schedule-heading" className="space-y-5">
     <div className="flex flex-wrap justify-between items-center gap-4">
       <div className="flex items-center gap-3 mb-5"><CalendarClock className="text-primary" /><h2 id="schedule-heading" className="text-2xl font-bold">Schedule</h2></div>
@@ -155,6 +158,7 @@ export function Schedule({ slug }: { slug: string }) {
         </label>
       </div>
     </div>
+    {selectedTeam && <CalendarSubscription key={subscriptionURL} url={subscriptionURL} teamName={selectedTeam.name} />}
     <QueryState loading={games.loading || teams.loading} error={games.error || teams.error || allGames.error} retry={() => { games.reload(); teams.reload(); allGames.reload(); }} />
     {!games.loading && !games.error && !sorted.length && <p className="panel p-5 text-muted-foreground">No games match these filters. Check again when the schedule is announced.</p>}
     {!games.loading && sorted.map(game => <article className="panel p-5" key={game.id}>

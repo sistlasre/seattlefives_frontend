@@ -30,6 +30,12 @@ export async function api<T>(path: string, options: {
 }
 
 export const pathPart = (value: string) => encodeURIComponent(value);
+export function calendarSubscriptionURL(leagueId: string, teamId: string, baseURL = API_URL): string {
+  return new URL(
+    `${baseURL.replace(/\/+$/, "")}/calendars/leagues/${pathPart(leagueId)}/teams/${pathPart(teamId)}`,
+    window.location.origin,
+  ).href;
+}
 export const messageOf = (error: unknown) => error instanceof Error ? error.message : "Something went wrong. Please try again.";
 export function safeURL(value: string): string | undefined {
   try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined; }

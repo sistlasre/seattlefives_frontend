@@ -41,6 +41,8 @@ Full leagues and tournaments keep the form available with an at-capacity notice 
 
 Schedule/results filter by team and week using API query parameters. Timestamps render in `America/Los_Angeles` with PST/PDT, while date-only season values remain calendar dates.
 
+Selecting a team in the schedule reveals its calendar subscription URL and a **Copy subscription URL** button. Only copying is supported; there are no calendar-launch links or provider-specific integrations. If clipboard access is unavailable or denied, the URL is selected for manual copying. The absolute URL uses the configured API base and immutable league/team IDs, so renaming a team or league slug does not break subscriptions. Week filtering never changes the subscription: it includes all of that team's games with both teams, location/field, and start/end times. Subscribe to the URL in a calendar client rather than importing a one-time file. The backend caches generated feeds for a day and advertises daily refreshes, but providers control polling; changes may take 24 hours or longer to appear. Deploy the calendar-capable backend before this frontend.
+
 ## Preserved draft experience
 Captain and public-board layouts are adapted from the existing `nsff_website/blind-draft` source, retaining its components/styles, tabular attributes, priority sorting, pick confirmation, queues, team cards, popovers, round-zero display, snake-turn indicator, and animated player reveal.
 

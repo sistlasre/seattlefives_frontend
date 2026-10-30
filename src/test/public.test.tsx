@@ -158,7 +158,7 @@ describe("public league experience", () => {
       url.endsWith("/teams") ? [{ id: "t1", name: "Evergreens", color: "#10b981" }, { id: "t2", name: "Sound", color: "#3b82f6" }] : [game],
     )));
     vi.stubGlobal("fetch", fetcher);
-    render(<Schedule slug="fall-coed" />);
+    render(<Schedule slug="fall-coed" leagueId={league.id} />);
     await screen.findByText("0 : 14");
     fireEvent.change(screen.getByLabelText("Team"), { target: { value: "t1" } });
     fireEvent.change(screen.getByLabelText("Week"), { target: { value: "2" } });
