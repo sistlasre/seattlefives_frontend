@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import Home from "@/pages/Home";
@@ -149,7 +149,7 @@ describe("public league experience", () => {
     expect(link).toHaveAttribute("href", "/leagues/fall-coed");
     expect(screen.getByText("40 spots available")).toBeInTheDocument();
   });
-  it("queries schedule with team/week filters and preserves zero scores", async () => {
+  it("filters the weekly schedule locally and preserves zero scores", async () => {
     const game = {
       id: "g1", week: 2, starts_at: "2026-11-14T20:00:00Z", duration_minutes: 60, location: "Green Lake", field: "1",
       home_team_id: "t1", away_team_id: "t2", home_score: 0, away_score: 14, status: "final", notes: "Final whistle",
@@ -162,7 +162,8 @@ describe("public league experience", () => {
     await screen.findByText("0 : 14");
     fireEvent.change(screen.getByLabelText("Team"), { target: { value: "t1" } });
     fireEvent.change(screen.getByLabelText("Week"), { target: { value: "2" } });
-    await waitFor(() => expect(fetcher.mock.calls.some(([url]) => url.endsWith("/games?team_id=t1&week=2"))).toBe(true));
+    expect(screen.getByLabelText("Week")).toHaveValue("2");
+    expect(fetcher.mock.calls.every(([url]) => !url.includes("?"))).toBe(true);
     await screen.findByText("0 : 14");
     expect(screen.getByText(/12:00 PM PST/)).toBeInTheDocument();
   });
