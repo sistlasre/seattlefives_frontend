@@ -1,4 +1,4 @@
-export const API_URL = (import.meta.env.VITE_API_URL || "https://h3ocuqdtx4.execute-api.us-east-1.amazonaws.com/api").replace(/\/+$/, "");
+export const API_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "");
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code: string) { super(message); }

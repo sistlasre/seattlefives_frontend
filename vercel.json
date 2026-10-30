@@ -4,5 +4,6 @@
     { "source": "/rules", "destination": "/index.html" },
     { "source": "/leagues/:path*", "destination": "/index.html" },
     { "source": "/draft/:path*", "destination": "/index.html" }
+    { "source": "/api/:path*", "destination": "https://h3ocuqdtx4.execute-api.us-east-1.amazonaws.com/api/:path*" }
   ]
 }
