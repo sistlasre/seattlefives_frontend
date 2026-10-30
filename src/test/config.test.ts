@@ -8,7 +8,7 @@ describe("deployed backend configuration", () => {
     it(`uses the deployed HTTP API in ${mode}`, () => {
       vi.stubEnv("VITE_API_URL", undefined);
       const env = loadEnv(mode, root);
-      expect(env.VITE_API_URL).toBe("https://h3ocuqdtx4.execute-api.us-east-1.amazonaws.com/api");
+      expect(env.VITE_API_URL).toBe("/api");
     });
   }
 });
