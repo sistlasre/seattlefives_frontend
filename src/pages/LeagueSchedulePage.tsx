@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { CalendarDays, MapPin } from "lucide-react";
+import { CalendarDays, LayoutGrid, List, MapPin } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { pathPart, safeURL } from "@/lib/api";
 import { dateOnly } from "@/lib/format";
@@ -11,6 +11,7 @@ import { VerboseSchedule, CondensedSchedule } from "@/components/Schedule";
 
 export default function LeagueSchedulePage() {
   const { slug = "" } = useParams();
+  const [view, setView] = useState<"grid" | "list">("list");
   const leagueQuery = useApi<League>(`/leagues/${pathPart(slug)}`, true);
   const league = leagueQuery.data;
   if (!league) return <main className="max-w-7xl mx-auto p-6 py-16"><QueryState loading={leagueQuery.loading} error={leagueQuery.error} retry={leagueQuery.reload} /></main>;
@@ -69,7 +70,28 @@ export default function LeagueSchedulePage() {
             }
           </div>
         </section>
-        <VerboseSchedule key={league.id} slug={slug} leagueId={league.id} />
+        <div className="space-y-5">
+          <div role="group" aria-label="Schedule view" className="flex flex-wrap gap-2">
+            {([
+              { value: "grid", label: "Grid View", icon: LayoutGrid },
+              { value: "list", label: "List View", icon: List },
+            ] as const).map(({ value, label, icon: Icon }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={view === value}
+                onClick={() => setView(value)}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${view === value ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-muted"}`}
+              >
+                <Icon size={18} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+          {view === "grid"
+            ? <CondensedSchedule key={league.id} slug={slug} leagueId={league.id} showScheduleLink={false} />
+            : <VerboseSchedule key={league.id} slug={slug} leagueId={league.id} />}
+        </div>
       </div>
     </div>
   </main>;

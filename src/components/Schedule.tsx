@@ -60,7 +60,7 @@ export function CondensedSchedule({ slug, leagueId, showScheduleLink = true }: {
             Week
             <select className="form-control mt-1" value={selectedWeek} onChange={event => setWeek(event.target.value)} disabled={!weeks.length}>
               {!weeks.length && <option value="">No weeks available</option>}
-              {weeks.map(item => <option key={item} value={item}>Week {item} {weekDates.get(item)}</option>)}
+              {weeks.map(item => <option key={item} value={item}>Week {item} - {weekDates.get(item)}</option>)}
             </select>
           </label>
         </div>
@@ -134,6 +134,9 @@ export function VerboseSchedule({ slug, leagueId }: { slug: string; leagueId: st
   const filters = query.toString();
   const games = useApi<Game[]>(`/leagues/${pathPart(slug)}/games${filters ? `?${filters}` : ""}`);
   const weeks = [...new Set(allGames.data?.map(game => game.week) || [])].sort((a, b) => a - b);
+  const weekDates = new Map((allGames.data || []).map(game => [game.week, new Date(game.starts_at).toLocaleDateString("en-US", {
+    timeZone: "America/Los_Angeles", month: "short", day: "numeric",
+  })]));
   const teamName = (id: string) => teams.data?.find(item => item.id === id)?.name || "Team";
   const sorted = [...(games.data || [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const selectedTeam = !teams.error && teams.data?.find(item => item.id === team);
@@ -154,7 +157,7 @@ export function VerboseSchedule({ slug, leagueId }: { slug: string; leagueId: st
           Week
           <select className="form-control mt-1" value={week} onChange={event => setWeek(event.target.value)}>
             <option value="">All weeks</option>
-            {weeks.map(item => <option key={item} value={item}>Week {item}</option>)}
+            {weeks.map(item => <option key={item} value={item}>Week {item} - {weekDates.get(item)}</option>)}
           </select>
         </label>
       </div>
