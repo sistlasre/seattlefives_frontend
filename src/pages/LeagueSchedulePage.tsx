@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { CalendarClock, CalendarDays, MapPin } from "lucide-react";
+import { CalendarDays, MapPin } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
-import { calendarSubscriptionURL, pathPart, safeURL } from "@/lib/api";
-import { dateOnly, seattleTime } from "@/lib/format";
-import type { Game, League, Team } from "@/lib/types";
-import { RegistrationForm } from "@/components/RegistrationForm";
+import { pathPart, safeURL } from "@/lib/api";
+import { dateOnly } from "@/lib/format";
+import type { League } from "@/lib/types";
 import { QueryState } from "@/components/QueryState";
-import { CalendarSubscription } from "@/components/CalendarSubscription";
+import { VerboseSchedule, CondensedSchedule } from "@/components/Schedule";
 
 
 export default function LeagueSchedulePage() {
@@ -74,49 +73,4 @@ export default function LeagueSchedulePage() {
       </div>
     </div>
   </main>;
-}
-
-export function VerboseSchedule({ slug, leagueId }: { slug: string; leagueId: string }) {
-  const [team, setTeam] = useState(""), [week, setWeek] = useState("");
-  const teams = useApi<Team[]>(`/leagues/${pathPart(slug)}/teams`);
-  const allGames = useApi<Game[]>(`/leagues/${pathPart(slug)}/games`);
-  const query = new URLSearchParams();
-  if (team) query.set("team_id", team);
-  if (week) query.set("week", week);
-  const filters = query.toString();
-  const games = useApi<Game[]>(`/leagues/${pathPart(slug)}/games${filters ? `?${filters}` : ""}`);
-  const weeks = [...new Set(allGames.data?.map(game => game.week) || [])].sort((a, b) => a - b);
-  const teamName = (id: string) => teams.data?.find(item => item.id === id)?.name || "Team";
-  const sorted = [...(games.data || [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-  const selectedTeam = !teams.error && teams.data?.find(item => item.id === team);
-  const subscriptionURL = selectedTeam ? calendarSubscriptionURL(leagueId, selectedTeam.id) : "";
-  return <section aria-labelledby="schedule-heading" className="space-y-5">
-    <div className="flex flex-wrap justify-between items-center gap-4">
-      <div className="flex items-center gap-3 mb-5"><CalendarClock className="text-primary" /><h2 id="schedule-heading" className="text-2xl font-bold">Schedule</h2></div>
-      <div className="flex flex-wrap gap-3">
-        <label className="text-sm">
-          Team
-          <select className="form-control mt-1" value={team} onChange={event => setTeam(event.target.value)}>
-            <option value="">All teams</option>
-            {teams.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </label>
-        <label className="text-sm">
-          Week
-          <select className="form-control mt-1" value={week} onChange={event => setWeek(event.target.value)}>
-            <option value="">All weeks</option>
-            {weeks.map(item => <option key={item} value={item}>Week {item}</option>)}
-          </select>
-        </label>
-      </div>
-    </div>
-    {selectedTeam && <CalendarSubscription key={subscriptionURL} url={subscriptionURL} teamName={selectedTeam.name} />}
-    <QueryState loading={games.loading || teams.loading} error={games.error || teams.error || allGames.error} retry={() => { games.reload(); teams.reload(); allGames.reload(); }} />
-    {!games.loading && !games.error && !sorted.length && <p className="panel p-5 text-muted-foreground">No games match these filters. Check again when the schedule is announced.</p>}
-    {!games.loading && sorted.map(game => <article className="panel p-5" key={game.id}>
-      <div className="flex justify-between flex-wrap gap-2 text-xs uppercase tracking-widest text-muted-foreground"><span>Week {game.week} · {seattleTime(game.starts_at)}</span><span className={game.status === "final" ? "text-primary" : ""}>{game.status}</span></div>
-      <div className="flex items-center justify-between gap-4 my-4"><p className="font-bold">{teamName(game.home_team_id)} <span className="text-muted-foreground font-normal mx-2">vs</span> {teamName(game.away_team_id)}</p><p className="font-mono text-2xl whitespace-nowrap">{game.home_score ?? "—"} : {game.away_score ?? "—"}</p></div>
-      <p className="text-sm text-muted-foreground">{game.location}{game.field ? ` · ${game.field}` : ""}</p>{game.notes && <p className="text-sm mt-2">{game.notes}</p>}
-    </article>)}
-  </section>;
 }
