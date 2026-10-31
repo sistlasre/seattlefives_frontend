@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import LeagueSchedulePage from "@/pages/LeagueSchedulePage";
@@ -15,11 +15,24 @@ function renderSchedule(empty = false) {
     }] : league,
   ))));
   render(<MemoryRouter initialEntries={["/leagues/fall-coed/schedule"]}>
-    <Routes><Route path="/leagues/:slug/schedule" element={<LeagueSchedulePage />} /></Routes>
+    <Routes>
+      <Route path="/leagues/:slug/schedule" element={<LeagueSchedulePage />} />
+      <Route path="/leagues/:slug" element={<h1>League details page</h1>} />
+    </Routes>
   </MemoryRouter>);
 }
 
 describe("league schedule view switch", () => {
+  it("provides a breadcrumb back to the league page", async () => {
+    renderSchedule();
+    const breadcrumb = await screen.findByRole("navigation", { name: "Breadcrumb" });
+    const link = within(breadcrumb).getByRole("link", { name: league.name });
+    expect(link).toHaveAttribute("href", "/leagues/fall-coed");
+    expect(within(breadcrumb).getByText("Schedule")).toHaveAttribute("aria-current", "page");
+
+    fireEvent.click(link);
+    expect(await screen.findByRole("heading", { name: "League details page" })).toBeInTheDocument();
+  });
   it("defaults to the list and switches to the grid and back", async () => {
     renderSchedule();
     await screen.findByText("Opening game");

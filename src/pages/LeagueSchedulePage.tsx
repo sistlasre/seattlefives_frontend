@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { CalendarDays, LayoutGrid, List, MapPin } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { pathPart, safeURL } from "@/lib/api";
@@ -19,6 +19,13 @@ export default function LeagueSchedulePage() {
   const banner = league.banner;
   const partnerLogo = banner?.partner === "seattle_parks" ? "/seattle_parks_logo.png" : safeURL(banner?.image_url);
   return <main className="max-w-7xl mx-auto px-6 py-12">
+    <nav aria-label="Breadcrumb" className="mb-6 text-sm">
+      <ol className="flex flex-wrap items-center gap-2">
+        <li><Link to={`/leagues/${pathPart(slug)}`} className="text-primary underline underline-offset-4 hover:opacity-80">{league.name}</Link></li>
+        <li aria-hidden="true" className="text-muted-foreground">&rsaquo;</li>
+        <li aria-current="page" className="text-muted-foreground">Schedule</li>
+      </ol>
+    </nav>
     <div className="border-b border-border pb-4 mb-4">
       <p className="eyebrow">{league.status} {league.coed ? "Coed Flag Football" : "Flag Football"} {tournament ? "Tournament" : "League"} </p>
       <h1 className="text-4xl md:text-6xl font-bold mt-4">{league.name}</h1>
