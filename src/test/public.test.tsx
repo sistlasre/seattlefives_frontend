@@ -2,7 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import Home from "@/pages/Home";
-import LeaguePage, { Schedule } from "@/pages/LeaguePage";
+import LeaguePage from "@/pages/LeaguePage";
+import { CondensedSchedule } from "@/components/Schedule";
 import { safeURL } from "@/lib/api";
 import { dateOnly, seattleTime } from "@/lib/format";
 import { jsonResponse, league } from "./fixtures";
@@ -158,7 +159,7 @@ describe("public league experience", () => {
       url.endsWith("/teams") ? [{ id: "t1", name: "Evergreens", color: "#10b981" }, { id: "t2", name: "Sound", color: "#3b82f6" }] : [game],
     )));
     vi.stubGlobal("fetch", fetcher);
-    render(<Schedule slug="fall-coed" leagueId={league.id} />);
+    render(<CondensedSchedule slug="fall-coed" leagueId={league.id} />);
     await screen.findByText("0 : 14");
     fireEvent.change(screen.getByLabelText("Team"), { target: { value: "t1" } });
     fireEvent.change(screen.getByLabelText("Week"), { target: { value: "2" } });

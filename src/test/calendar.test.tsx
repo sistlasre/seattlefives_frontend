@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CalendarSubscription } from "@/components/CalendarSubscription";
 import { API_URL, calendarSubscriptionURL } from "@/lib/api";
-import { Schedule } from "@/pages/LeaguePage";
+import { CondensedSchedule } from "@/components/Schedule";
 import { jsonResponse } from "./fixtures";
 
 describe("team calendar subscriptions", () => {
@@ -19,7 +19,7 @@ describe("team calendar subscriptions", () => {
         : [{ id: "g1", week: 2, starts_at: "2026-11-14T20:00:00Z", duration_minutes: 60,
           home_team_id: "t1", away_team_id: "t2", location: "Green Lake", status: "scheduled" }],
     ))));
-    render(<Schedule slug="fall-coed" leagueId="league-uuid" />);
+    render(<CondensedSchedule slug="fall-coed" leagueId="league-uuid" />);
     await screen.findByRole("option", { name: "Evergreens" });
     expect(screen.queryByRole("button", { name: "Copy subscription URL" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Team"), { target: { value: "t1" } });

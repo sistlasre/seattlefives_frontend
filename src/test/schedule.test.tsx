@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Schedule } from "@/pages/LeaguePage";
+import { CondensedSchedule } from "@/components/Schedule";
 import type { Game } from "@/lib/types";
 import { jsonResponse } from "./fixtures";
 
@@ -21,7 +21,7 @@ function mockSchedule(games: Game[]) {
 describe("weekly schedule grid", () => {
   it("links to the corresponding league's full schedule even before games are announced", async () => {
     mockSchedule([]);
-    render(<Schedule slug="fall-coed" leagueId="l1" />);
+    render(<CondensedSchedule slug="fall-coed" leagueId="l1" />);
     const schedule = within(screen.getByRole("region", { name: "Schedule" }));
     expect(schedule.getByRole("link", { name: "View full schedule" }))
       .toHaveAttribute("href", "/leagues/fall-coed/schedule");
@@ -34,7 +34,7 @@ describe("weekly schedule grid", () => {
       game({ id: "early-ten", field: "10", notes: "Early field ten" }),
       game({ notes: "Early field two", home_score: 0, away_score: 7, status: "final" }),
     ]);
-    render(<Schedule slug="fall-coed" leagueId="l1" />);
+    render(<CondensedSchedule slug="fall-coed" leagueId="l1" />);
     const table = await screen.findByRole("table");
     expect(screen.getByLabelText("Week")).toHaveValue("1");
     expect(screen.getByRole("option", { name: "Week 1 - Nov 14" })).toHaveValue("1");
@@ -59,7 +59,7 @@ describe("weekly schedule grid", () => {
   });
   it("uses the Seattle calendar date when a game's UTC date falls on the next day", async () => {
     mockSchedule([game({ starts_at: "2026-11-15T02:00:00Z" })]);
-    render(<Schedule slug="fall-coed" leagueId="l1" />);
+    render(<CondensedSchedule slug="fall-coed" leagueId="l1" />);
     await screen.findByRole("table");
     expect(screen.getByRole("option", { name: "Week 1 - Nov 14" })).toBeInTheDocument();
     expect(screen.getByRole("rowheader")).toHaveTextContent(/^6:00 PM PST$/);
@@ -72,7 +72,7 @@ describe("weekly schedule grid", () => {
       game({ id: "no-field", field: "", notes: "Field unassigned" }),
       game({ id: "same-cell", starts_at: "2026-11-14T12:00:00-08:00", notes: "Same time and field" }),
     ]);
-    render(<Schedule slug="fall-coed" leagueId="l1" />);
+    render(<CondensedSchedule slug="fall-coed" leagueId="l1" />);
     const rows = within(await screen.findByRole("table")).getAllByRole("row");
     expect(rows).toHaveLength(2);
     const cells = within(rows[1]).getAllByRole("cell");
@@ -90,7 +90,7 @@ describe("weekly schedule grid", () => {
         starts_at: "2026-11-14T21:00:00Z", notes: "Other game" }),
       game({ id: "next-week", week: 2, home_team_id: "t2", away_team_id: "t3" }),
     ]);
-    render(<Schedule slug="fall-coed" leagueId="l1" />);
+    render(<CondensedSchedule slug="fall-coed" leagueId="l1" />);
     await screen.findByRole("table");
     const selectedCell = screen.getByText("Selected team game").closest("td")!;
     const otherCell = screen.getByText("Other game").closest("td")!;
@@ -122,7 +122,7 @@ describe("weekly schedule grid", () => {
 
   it("shows the empty state only after loading an empty schedule", async () => {
     mockSchedule([]);
-    render(<Schedule slug="fall-coed" leagueId="l1" />);
+    render(<CondensedSchedule slug="fall-coed" leagueId="l1" />);
     expect(screen.queryByText(/No games match these filters/)).not.toBeInTheDocument();
     await screen.findByText(/No games match these filters/);
     expect(screen.getByLabelText("Week")).toBeDisabled();
@@ -133,7 +133,7 @@ describe("weekly schedule grid", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
       url.endsWith("/teams") ? jsonResponse([]) : jsonResponse({ message: "Schedule unavailable" }, 500),
     )));
-    render(<Schedule slug="fall-coed" leagueId="l1" />);
+    render(<CondensedSchedule slug="fall-coed" leagueId="l1" />);
     await screen.findByRole("button", { name: "Try again" });
     expect(screen.queryByText(/No games match these filters/)).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
