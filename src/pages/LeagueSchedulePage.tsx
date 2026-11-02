@@ -11,7 +11,7 @@ import { VerboseSchedule, CondensedSchedule } from "@/components/Schedule";
 
 export default function LeagueSchedulePage() {
   const { slug = "" } = useParams();
-  const [view, setView] = useState<"grid" | "list">("list");
+  const [view, setView] = useState<"grid" | "list">("grid");
   const leagueQuery = useApi<League>(`/leagues/${pathPart(slug)}`, true);
   const league = leagueQuery.data;
   if (!league) return <main className="max-w-7xl mx-auto p-6 py-16"><QueryState loading={leagueQuery.loading} error={leagueQuery.error} retry={leagueQuery.reload} /></main>;
