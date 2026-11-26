@@ -32,6 +32,49 @@ describe("public registration", () => {
     await screen.findByText("You’re in the Player Pool.");
     expect(JSON.parse(fetcher.mock.calls[0][1].body)).not.toHaveProperty("gender");
   });
+  it.each([
+    { registration_open: false },
+    { registration_ends_at: "2000-01-01T00:00:00Z" },
+    { registration_starts_at: "2099-01-01T00:00:00Z" },
+    { status: "past" as const },
+  ])("accepts waitlist signups outside the active window: %j", async changes => {
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse({ id: "waiting", status: "waitlist" }));
+    vi.stubGlobal("fetch", fetcher);
+    render(<RegistrationForm league={{ ...league, ...changes, gender_capacities: { man: 1 } }} rosterUnavailable onRegistered={vi.fn()} onFormChanged={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Join the league" })).not.toBeInTheDocument();
+    fillIdentity(); fillAnswers();
+    fireEvent.submit(screen.getByRole("button", { name: "Join the waitlist" }).closest("form")!);
+    await screen.findByText("You’re on the waitlist.");
+    expect(JSON.parse(fetcher.mock.calls[0][1].body).status).toBe("waitlist");
+  });
+  it("accepts closed-league substitutes but never offers tournament substitutes", async () => {
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse({ id: "sub", status: "sublist" }));
+    vi.stubGlobal("fetch", fetcher);
+    const { unmount } = render(<RegistrationForm league={{ ...league, registration_open: false }} onRegistered={vi.fn()} onFormChanged={vi.fn()} />);
+    fillIdentity(); fillAnswers();
+    fireEvent.click(screen.getByRole("button", { name: "Join the sub list" }));
+    await screen.findByText("You’re on the substitute list.");
+    expect(JSON.parse(fetcher.mock.calls[0][1].body).status).toBe("sublist");
+    unmount();
+    render(<RegistrationForm league={{ ...league, event_type: "tournament", registration_open: false }} onRegistered={vi.fn()} onFormChanged={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Join the waitlist" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Join the sub list" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Join the tournament" })).not.toBeInTheDocument();
+  });
+  it("preserves answers and switches to list-only signup if registration closes during submission", async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(jsonResponse({ error: "Closed", code: "registration_closed" }, 409))
+      .mockResolvedValueOnce(jsonResponse({ id: "waiting", status: "waitlist" }));
+    vi.stubGlobal("fetch", fetcher);
+    render(<RegistrationForm league={league} onRegistered={vi.fn()} onFormChanged={vi.fn()} />);
+    fillIdentity(); fillAnswers();
+    fireEvent.click(screen.getByRole("button", { name: "Join the league" }));
+    await screen.findByRole("alert");
+    expect(screen.getByLabelText("First name *")).toHaveValue("Alex");
+    expect(screen.queryByRole("button", { name: "Join the league" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Join the waitlist" }));
+    await screen.findByText("You’re on the waitlist.");
+    expect(JSON.parse(fetcher.mock.calls[1][1].body).status).toBe("waitlist");
+  });
   it("submits typed dynamic answers, current form version, honeypot, and idempotency without authentication", async () => {
     const fetcher = vi.fn().mockResolvedValue(jsonResponse({ id: "reg-1", status: "active" }));
     vi.stubGlobal("fetch", fetcher);
@@ -115,13 +158,13 @@ describe("public registration", () => {
     vi.stubGlobal("fetch", fetcher);
     render(<RegistrationForm league={{ ...league, signup_count }} onRegistered={vi.fn()} onFormChanged={vi.fn()} />);
     fillIdentity(); fillAnswers();
-    fireEvent.click(screen.getByRole("button", { name: "Join the substitute list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join the sub list" }));
     await screen.findByText("You’re on the substitute list.");
     expect(JSON.parse(fetcher.mock.calls[0][1].body).status).toBe("sublist");
   });
   it("does not offer substitutes for tournaments", () => {
     render(<RegistrationForm league={{ ...league, event_type: "tournament" }} onRegistered={vi.fn()} onFormChanged={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Join the substitute list" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Join the sub list" })).not.toBeInTheDocument();
   });
   it("validates substitute answers before submitting and uses the primary action for keyboard submission", async () => {
     const fetcher = vi.fn().mockResolvedValue(jsonResponse({ id: "active", status: "active" }));
@@ -129,7 +172,7 @@ describe("public registration", () => {
     render(<RegistrationForm league={league} onRegistered={vi.fn()} onFormChanged={vi.fn()} />);
     fillIdentity(); fillAnswers();
     fireEvent.click(screen.getByLabelText("Saturday"));
-    fireEvent.click(screen.getByRole("button", { name: "Join the substitute list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join the sub list" }));
     await screen.findByText("Available days is required.");
     expect(fetcher).not.toHaveBeenCalled();
     fireEvent.click(screen.getByLabelText("Saturday"));
@@ -140,7 +183,7 @@ describe("public registration", () => {
   it("waits for coed capacity data without blocking substitute registration", () => {
     render(<RegistrationForm league={{ ...league, gender_capacities: { man: 1 } }} rosterUnavailable onRegistered={vi.fn()} onFormChanged={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Join the league" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Join the substitute list" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Join the sub list" })).toBeEnabled();
   });
   it.each(["league_full", "gender_full"])("preserves answers and offers a waitlist retry after %s", async code => {
     const fetcher = vi.fn().mockResolvedValueOnce(jsonResponse({ error: "Full", code }, 409))
@@ -157,11 +200,12 @@ describe("public registration", () => {
     expect(retry.status).toBe("waitlist");
     expect(retry.idempotency_key).not.toBe(first.idempotency_key);
   });
-  it("disables closed leagues even when full", () => {
+  it("offers only list signups for closed leagues even when full", () => {
     render(<RegistrationForm league={{ ...league, signup_count: 50, registration_open: false }} onRegistered={vi.fn()} onFormChanged={vi.fn()} />);
-    expect(screen.getByText("Registration is closed.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Join the waitlist" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Join the substitute list" })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Registration is closed.");
+    expect(screen.getByRole("button", { name: "Join the waitlist" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Join the sub list" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Join the league" })).not.toBeInTheDocument();
   });
   it.each(["text", "textarea", "email", "tel", "number", "date", "select", "radio", "checkbox", "checkboxes"] as const)("renders the supported %s field type", type => {
     const field: FormField = { id: "custom", label: "Custom question", type, required: false, help_text: "A helpful hint", options: ["Yes", "No"] };

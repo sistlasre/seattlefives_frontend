@@ -59,11 +59,12 @@ describe("preserved draft experience", () => {
     renderCaptain(); await screen.findByText("Draft paused");
     expect(screen.queryByRole("button", { name: "Draft" })).not.toBeInTheDocument();
   });
-  it("includes round zero and keeps the public available view blind", async () => {
+  it("shows public team rosters instead of rounds and keeps the available view blind", async () => {
     const state = draftSnapshot({ role: "board", captain_id: null }); state.draft.include_captains_in_players = true; state.draft.current_round = 0;
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(state)));
     render(<MemoryRouter initialEntries={["/draft/board/draft-1"]}><Routes><Route path="/draft/board/:draftId" element={<DraftBoard />} /></Routes></MemoryRouter>);
-    await screen.findByText("Captains");
+    await screen.findByRole("region", { name: "Captain One roster" });
+    expect(screen.queryByRole("columnheader", { name: "Round" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Available/ }));
     expect(screen.queryByText("Hidden Alice")).not.toBeInTheDocument();
     expect(screen.queryByText("Private rating")).not.toBeInTheDocument();

@@ -6,11 +6,13 @@ import type { Player } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getSnakePickPosition } from "@/lib/draft-utils";
+import { playerGender } from "@/lib/draft-gender";
+import { genderLabels, type Gender } from "@/lib/types";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PlayerDetailPopover } from "@/components/PlayerDetailPopover";
 import { SortableHeader } from "@/components/SortableHeader";
 import { useMultiSort } from "@/hooks/use-multi-sort";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Eye, EyeOff, X } from "lucide-react";
 import { DraftPickReveal } from "@/components/DraftPickReveal";
 
@@ -26,6 +28,7 @@ const DraftBoard = () => {
   const hiddenColumns = draft.hidden_columns || [];
   const visibleColumns = allColumns.filter(col => !hiddenColumns.includes(col));
   const availablePlayers = players.filter(p => !p.is_drafted);
+  const coed = draft.coed ?? allColumns.some(col => col.trim().toLowerCase() === 'gender');
 
   return (
     <div className="min-h-screen p-4 md:p-6 max-w-7xl mx-auto">
@@ -73,73 +76,34 @@ const DraftBoard = () => {
       </div>
 
       {activeTab === 'board' && (
-        <Card className="bg-card border-border overflow-auto">
-          <CardContent className="p-4">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-20">Round</TableHead>
-                  {captains.map(c => (
-                    <TableHead key={c.id}>
-                      <div className="flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full" style={{ backgroundColor: c.color }} />
-                        {c.name}
-                      </div>
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(() => {
-                  const rounds = [];
-                  if (draft.include_captains_in_players) {
-                    rounds.push(0); // Add Round 0
-                  }
-                  for (let i = 1; i <= draft.total_rounds; i++) {
-                    rounds.push(i);
-                  }
-                  return rounds;
-                })().map(round => (
-                  <TableRow key={round}>
-                    <TableCell className="font-bold text-muted-foreground">
-                      {round === 0 ? "Captains" : `R${round}`}
-                    </TableCell>
-                    {captains.map(c => {
-                      const picks = players.filter(p => p.drafted_by === c.id && p.draft_round === round);
-                      return (
-                        <TableCell key={c.id}>
-                          <AnimatePresence>
-                            {picks.length ? picks.map(pick => (
-                              <motion.div
-                                key={pick.id}
-                                initial={{ opacity: 0, scale: 0.8 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                className="flex items-center gap-1"
-                              >
-                                <Eye className="w-3 h-3 text-primary" />
-                                <PlayerDetailPopover
-                                  player={pick}
-                                  allColumns={allColumns}
-                                  hiddenColumns={hiddenColumns}
-                                  captainName={c.name}
-                                  captainColor={c.color}
-                                >
-                                  <span className="text-sm font-medium">{pick.name}</span>
-                                </PlayerDetailPopover>
-                              </motion.div>
-                            )) : (
-                              <span className="text-muted-foreground text-sm">—</span>
-                            )}
-                          </AnimatePresence>
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[...captains].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })).map(c => {
+            const team = players.filter(p => p.is_drafted && p.drafted_by === c.id)
+              .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+            const names = (members: Player[]) => <ul className="space-y-2 mt-3">{members.map(player => <li key={player.id}>
+              <PlayerDetailPopover player={player} allColumns={allColumns} hiddenColumns={hiddenColumns} captainName={c.name} captainColor={c.color}>
+                <span className="text-sm font-medium">{player.name}</span>
+              </PlayerDetailPopover>
+            </li>)}</ul>;
+            return <section aria-label={`${c.name} roster`} key={c.id}>
+              <Card className="bg-card border-border h-full" style={{ borderTop: `4px solid ${c.color}` }}>
+                <CardContent className="p-5">
+                  <h2 className="text-xl font-bold">{c.name}</h2>
+                  <p className="text-sm text-muted-foreground mt-1">{team.length} players</p>
+                  {coed ? (['man', 'woman', 'non-binary', 'undisclosed'] as Gender[]).map(gender => {
+                    const members = team.filter(p => playerGender(p) === gender);
+                    if (!members.length && gender !== 'man' && gender !== 'woman') return null;
+                    return <div className="mt-5" key={gender}>
+                      <h3 className="font-semibold">{genderLabels[gender]} ({members.length})</h3>
+                      {names(members)}
+                    </div>;
+                  }) : names(team)}
+                  {!team.length && <p className="text-sm text-muted-foreground mt-3">No players drafted yet.</p>}
+                </CardContent>
+              </Card>
+            </section>;
+          })}
+        </div>
       )}
 
       {activeTab === 'available' && (

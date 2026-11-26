@@ -26,6 +26,7 @@ export interface Game {
   status: "scheduled" | "final" | "cancelled"; notes: string;
 }
 export interface Draft {
+  coed?: boolean; team_gender_limits?: Partial<Record<'man'|'woman', number>>;
   id: string; name: string; status: "setup" | "active" | "paused" | "completed";
   current_round: number; current_pick: number; total_rounds: number;
   attribute_columns: string[]; hidden_columns: string[]; name_column: string;

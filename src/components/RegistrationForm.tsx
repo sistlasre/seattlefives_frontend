@@ -52,6 +52,7 @@ export function RegistrationForm({ league, registrations = [], rosterUnavailable
   const [success, setSuccess] = useState<RegistrationStatus | null>(null);
   const [gender, setGender] = useState<Gender | "">("");
   const [serverFull, setServerFull] = useState(false);
+  const [serverClosed, setServerClosed] = useState(false);
   const [serverFullGender, setServerFullGender] = useState<Gender | "">("");
   const [pending, setPending] = useState(false);
   const [formChanged, setFormChanged] = useState(false);
@@ -59,21 +60,21 @@ export function RegistrationForm({ league, registrations = [], rosterUnavailable
   const submitIntent = useRef<"active" | "sublist">("active");
   // Preserve the key for retries of the exact payload; changed answers get a new key.
   const submission = useRef<{ serialized: string; key: string } | null>(null);
-  const unavailable = registrationAvailability(league);
+  const unavailable = registrationAvailability(league) || (serverClosed ? "Registration is closed." : null);
   const overallFull = league.signup_count >= league.capacity || serverFull;
   const limit = league.coed && gender ? league.gender_capacities?.[gender] : undefined;
   const genderFull = !!gender && (serverFullGender === gender || (limit !== undefined &&
     registrations.filter(member => (!member.status || member.status === "active") && member.gender === gender).length >= limit));
-  const waitlist = overallFull || genderFull;
-  const checkingCapacity = !overallFull && league.coed && Object.keys(league.gender_capacities || {}).length > 0 && rosterUnavailable;
-  const disabled = pending || !!unavailable || formChanged;
+  const waitlist = !!unavailable || overallFull || genderFull;
+  const checkingCapacity = !unavailable && !overallFull && league.coed && Object.keys(league.gender_capacities || {}).length > 0 && rosterUnavailable;
+  const disabled = pending || formChanged;
   if (success) return <div className="rounded-xl border border-primary/50 bg-primary/10 p-6" role="status">
     <h3 className="text-2xl font-bold mb-2">{success === "waitlist" ? "You’re on the waitlist." : success === "sublist" ? "You’re on the substitute list." : "You’re in the Player Pool."}</h3>
     <p>{success === "active" ? "Your registration was received." : "Your registration was received. This does not reserve a regular player spot."} Contact the organizer if you need to change or remove it.</p>
   </div>;
   return <form className="space-y-5" onSubmit={async event => {
     event.preventDefault();
-    if (lock.current || unavailable || formChanged) return;
+    if (lock.current || formChanged) return;
     const form = event.currentTarget;
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const substitute = (submitter?.getAttribute("value") ?? submitIntent.current) === "sublist";
@@ -102,6 +103,10 @@ export function RegistrationForm({ league, registrations = [], rosterUnavailable
       setSuccess(result.status); onRegistered();
     } catch (err) {
       setMessage(messageOf(err));
+      if (err instanceof ApiError && err.code === "registration_closed") {
+        setServerClosed(true);
+        setMessage("Regular registration closed while you were registering. Your answers are saved. You can join a list instead.");
+      }
       if (err instanceof ApiError && (err.code === "league_full" || err.code === "gender_full")) {
         if (err.code === "league_full") setServerFull(true);
         else setServerFullGender(gender);
@@ -116,9 +121,9 @@ export function RegistrationForm({ league, registrations = [], rosterUnavailable
       No account required. Your first name and last initial{league.coed ? ", along with your selected gender," : ""} appear in the public player pool, waitlist, or substitute list you join.
       Your email is private to event organizers. Organizers may use your full name{league.coed ? ", gender," : ""} and selected custom answers in a draft. Contact the organizer for changes or removal.
     </p>
-    {unavailable && <p role="status" className="text-amber-200">{unavailable}</p>}
+    {unavailable && <p role="status" className="text-amber-200">{unavailable} {league.event_type === "tournament" ? "You can still join the waitlist." : "You can still join the waitlist or sub list."}</p>}
     <div aria-live="polite">
-      {waitlist &&
+      {(overallFull || genderFull) &&
         <p className="rounded-lg border border-amber-300/50 bg-amber-300/10 p-4 text-amber-200">
           {overallFull ?
               `This ${league.event_type === "tournament" ? "tournament" : "league"} is at capacity.` :

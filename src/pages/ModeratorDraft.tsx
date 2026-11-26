@@ -4,6 +4,8 @@ import { useDraft } from "@/hooks/use-draft";
 import { useMultiSort } from "@/hooks/use-multi-sort";
 import { getSnakePickPosition } from "@/lib/draft-utils";
 import { DraftFeedback } from "@/components/DraftFeedback";
+import { DraftRestrictions } from "@/components/DraftRestrictions";
+import { pickRestriction } from "@/lib/draft-gender";
 import { DraftPickReveal } from "@/components/DraftPickReveal";
 import { SortableHeader } from "@/components/SortableHeader";
 import { PlayerDetailPopover } from "@/components/PlayerDetailPopover";
@@ -27,12 +29,14 @@ export default function ModeratorDraft() {
   const visibleColumns = draft.attribute_columns.filter(column => !draft.hidden_columns.includes(column));
   const available = players.filter(player => !player.is_drafted);
   const selected = available.find(player => player.id === selectedPlayer);
+  const restrictionFor = (player: Player) => pickRestriction(draft, players, selectedCaptain, player);
+  const restriction = selected ? restrictionFor(selected) : null;
   const rounds = [...(draft.include_captains_in_players ? [0] : []), ...Array.from({ length: draft.total_rounds }, (_, index) => index + 1)];
   const open = (next: typeof mode) => {
     setMode(next); setSelectedPlayer(""); setSelectedCaptain(current?.id || ""); setReview(false);
   };
   const confirm = async () => {
-    if (!mode) return;
+    if (!mode || pending || (mode !== "undo" && (!selected || !selectedCaptain || restriction))) return;
     const ok = await act(mode, mode === "undo" ? {} : { player_id: selectedPlayer, captain_id: selectedCaptain });
     if (ok) setMode(null);
   };
@@ -67,10 +71,12 @@ export default function ModeratorDraft() {
         <DialogHeader><DialogTitle>{mode === "undo" ? "Undo the last pick?" : review ? "Confirm your selection" : mode === "pick" ? "Pick for captain" : "Manually assign player"}</DialogTitle><DialogDescription>{mode === "undo" ? "Restore the server-recorded state before the last pick, including its turn and status." : mode === "assign" ? "Out-of-order assignments consume a future pick. Review the player and captain before confirming." : "Choose using the visible attributes. Names remain hidden in blind mode."}</DialogDescription></DialogHeader>
         {mode !== "undo" && <div className="overflow-y-auto space-y-4 min-h-0">
           <label className="block">Captain<select className="form-control mt-2" disabled={pending || review} value={selectedCaptain} onChange={event => setSelectedCaptain(event.target.value)}><option value="">Select captain</option>{captains.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}</select></label>
-          {review && selected ? <div className="panel p-5">{(!draft.is_blind || mode === "assign") && <p className="font-bold mb-3">{selected.name}</p>}<Attributes player={selected} columns={mode === "assign" ? draft.attribute_columns : visibleColumns} /></div> : <div className="overflow-auto rounded border border-border"><Table><TableHeader><TableRow><TableHead>Select</TableHead>{(!draft.is_blind || mode === "assign") && <TableHead>Name</TableHead>}{visibleColumns.map(column => <TableHead key={column}>{column}</TableHead>)}</TableRow></TableHeader><TableBody>{available.map((player, index) => <TableRow key={player.id} className={selectedPlayer === player.id ? "bg-primary/10" : ""}><TableCell><input aria-label={`Select player ${index + 1}`} type="radio" name="selected-player" checked={selectedPlayer === player.id} onChange={() => setSelectedPlayer(player.id)} /></TableCell>{(!draft.is_blind || mode === "assign") && <TableCell>{player.name}</TableCell>}{visibleColumns.map(column => <TableCell key={column}>{String(player.attributes[column] ?? "—")}</TableCell>)}</TableRow>)}</TableBody></Table></div>}
+          <DraftRestrictions draft={draft} players={players} captainId={selectedCaptain}/>
+          {restriction && <p role="alert" className="text-amber-200">{restriction}</p>}
+          {review && selected ? <div className="panel p-5">{(!draft.is_blind || mode === "assign") && <p className="font-bold mb-3">{selected.name}</p>}<Attributes player={selected} columns={mode === "assign" ? draft.attribute_columns : visibleColumns} /></div> : <div className="overflow-auto rounded border border-border"><Table><TableHeader><TableRow><TableHead>Select</TableHead>{(!draft.is_blind || mode === "assign") && <TableHead>Name</TableHead>}{visibleColumns.map(column => <TableHead key={column}>{column}</TableHead>)}</TableRow></TableHeader><TableBody>{available.map((player, index) => <TableRow key={player.id} className={selectedPlayer === player.id ? "bg-primary/10" : ""}><TableCell><input aria-label={`Select player ${index + 1}`} type="radio" name="selected-player" disabled={!!restrictionFor(player)} checked={selectedPlayer === player.id} onChange={() => setSelectedPlayer(player.id)} />{restrictionFor(player) && <p className="text-xs text-amber-200">{restrictionFor(player)}</p>}</TableCell>{(!draft.is_blind || mode === "assign") && <TableCell>{player.name}</TableCell>}{visibleColumns.map(column => <TableCell key={column}>{String(player.attributes[column] ?? "—")}</TableCell>)}</TableRow>)}</TableBody></Table></div>}
         </div>}
         <DialogFooter><Button variant="outline" disabled={pending} onClick={() => setMode(null)}>Cancel</Button>
-          {mode !== "undo" && !review ? <Button disabled={!selected || !selectedCaptain} onClick={() => setReview(true)}>Review selection</Button> : <Button disabled={pending || (mode !== "undo" && (!selected || !selectedCaptain))} onClick={() => void confirm()}>{pending ? "Saving…" : mode === "undo" ? "Confirm undo" : "Confirm pick"}</Button>}
+          {mode !== "undo" && !review ? <Button disabled={!selected || !selectedCaptain || !!restriction} onClick={() => setReview(true)}>Review selection</Button> : <Button disabled={pending || (mode !== "undo" && (!selected || !selectedCaptain || !!restriction))} onClick={() => void confirm()}>{pending ? "Saving…" : mode === "undo" ? "Confirm undo" : "Confirm pick"}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

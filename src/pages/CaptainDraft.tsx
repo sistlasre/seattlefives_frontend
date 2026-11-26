@@ -3,6 +3,8 @@ import { useParams } from "react-router-dom";
 import { useDraft } from "@/hooks/use-draft";
 import { useQueue } from "@/hooks/use-queue";
 import { DraftFeedback } from "@/components/DraftFeedback";
+import { DraftRestrictions } from "@/components/DraftRestrictions";
+import { pickRestriction } from "@/lib/draft-gender";
 import type { Player } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -33,10 +35,13 @@ const CaptainDraft = () => {
   const isMyTurn = draft && captain && draft.status === 'active' &&
     getSnakePickPosition(draft.current_round, draft.current_pick, captains.length) === captain.draft_position;
 
-  const handlePick = async (player: Player) => { if (isMyTurn) setConfirmPick(player); };
+  const restrictionFor = (player: Player) => draft && captain ? pickRestriction(draft, players, captain.id, player) : null;
+  const currentSelection = players.find(p => p.id === confirmPick?.id);
+  const confirmationRestriction = currentSelection ? restrictionFor(currentSelection) : null;
+  const handlePick = async (player: Player) => { if (isMyTurn && !pending && !restrictionFor(player)) setConfirmPick(player); };
 
   const confirmPickPlayer = async () => {
-    if (!confirmPick || !draft || !captain) return;
+    if (!confirmPick || !draft || !captain || !isMyTurn || pending || confirmationRestriction || !players.some(p => p.id === confirmPick.id && !p.is_drafted)) return;
     const success = await act("pick", { player_id: confirmPick.id });
     if (success) {
       setConfirmPick(null);
@@ -103,6 +108,7 @@ const CaptainDraft = () => {
       )}
 
       {/* Tabs */}
+      <DraftRestrictions draft={draft} players={players} captainId={captain.id}/>
       <div className="flex gap-2 mb-4 flex-wrap">
         {(['available', 'team', 'queue', 'board'] as const).map(tab => {
           const queuedAvailable = queue.filter(id => availablePlayers.some(p => p.id === id));
@@ -129,6 +135,7 @@ const CaptainDraft = () => {
           onAddToQueue={addToQueue}
           onRemoveFromQueue={removeFromQueue}
           isBlind={draft.is_blind}
+          restrictionFor={restrictionFor}
         />
       )}
 
@@ -167,12 +174,13 @@ const CaptainDraft = () => {
                         <Button aria-label="Move player up in queue" variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={idx === 0} onClick={() => moveInQueue(player.id, 'up')}>↑</Button>
                         <Button aria-label="Move player down in queue" variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={idx === queuedPlayers.length - 1} onClick={() => moveInQueue(player.id, 'down')}>↓</Button>
                         {isMyTurn && (
-                          <Button disabled={pending} size="sm" className="h-7 bg-primary text-primary-foreground" onClick={() => handlePick(player)}>Draft</Button>
+                          <Button disabled={pending || !!restrictionFor(player)} size="sm" className="h-7 bg-primary text-primary-foreground" onClick={() => handlePick(player)}>Draft</Button>
                         )}
                         <Button aria-label="Remove player from queue" variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" onClick={() => removeFromQueue(player.id)}>
                           <Trash2 className="w-3 h-3" />
                         </Button>
                       </div>
+                      {restrictionFor(player) && <p className="text-sm text-amber-200">{restrictionFor(player)}</p>}
                     </CardContent>
                   </Card>
                 ))}
@@ -321,11 +329,12 @@ const CaptainDraft = () => {
                 ))}
               </div>
               <p className="mt-3 text-primary font-semibold">This action cannot be undone by you.</p>
+              {confirmationRestriction && <p role="alert" className="text-amber-200">{confirmationRestriction}</p>}
             </div></AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={pending || !isMyTurn || !players.some(p => p.id === confirmPick?.id && !p.is_drafted)} onClick={(event) => { event.preventDefault(); void confirmPickPlayer(); }}>Draft This Player</AlertDialogAction>
+            <AlertDialogAction disabled={pending || !isMyTurn || !!confirmationRestriction || !players.some(p => p.id === confirmPick?.id && !p.is_drafted)} onClick={(event) => { event.preventDefault(); void confirmPickPlayer(); }}>Draft This Player</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -345,7 +354,7 @@ const CaptainDraft = () => {
 };
 
 function AvailablePlayersView({
-  players, attributeColumns, isMyTurn, onPick, queue, onAddToQueue, onRemoveFromQueue, isBlind,
+  players, attributeColumns, isMyTurn, onPick, queue, onAddToQueue, onRemoveFromQueue, isBlind, restrictionFor,
 }: {
   players: Player[];
   attributeColumns: string[];
@@ -355,6 +364,7 @@ function AvailablePlayersView({
   onAddToQueue: (id: string) => void;
   onRemoveFromQueue: (id: string) => void;
   isBlind: boolean;
+  restrictionFor: (player: Player) => string | null;
 }) {
   const { sorted, sorts, toggleSort, clearSorts } = useMultiSort(players);
 
@@ -407,9 +417,10 @@ function AvailablePlayersView({
                   ))}
                   {isMyTurn && (
                     <TableCell className="sticky right-0 z-10 bg-background border-l">
-                      <Button onClick={() => onPick(player)} size="sm" className="bg-primary text-primary-foreground">
+                      <Button disabled={!!restrictionFor(player)} onClick={() => onPick(player)} size="sm" className="bg-primary text-primary-foreground">
                         Draft
                       </Button>
+                      {restrictionFor(player) && <p className="text-xs text-amber-200 mt-1">{restrictionFor(player)}</p>}
                     </TableCell>
                   )}
                 </TableRow>
