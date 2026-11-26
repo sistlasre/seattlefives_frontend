@@ -29,7 +29,6 @@ export function useMultiSort<T extends Record<string, any>>(
   const clearSorts = () => setSorts([]);
 
   const sorted = useMemo(() => {
-    if (sorts.length === 0) return items;
     return [...items].sort((a, b) => {
       for (const { key, direction } of sorts) {
         const aVal = a[key] ?? a.attributes?.[key] ?? '';
@@ -40,11 +39,11 @@ export function useMultiSort<T extends Record<string, any>>(
         if (!isNaN(aNum) && !isNaN(bNum) && aVal !== '' && bVal !== '') {
           cmp = aNum - bNum;
         } else {
-          cmp = String(aVal).localeCompare(String(bVal), undefined, { numeric: true });
+          cmp = String(aVal).localeCompare(String(bVal), undefined, { numeric: true, sensitivity: 'base' });
         }
         if (cmp !== 0) return direction === 'asc' ? cmp : -cmp;
       }
-      return 0;
+      return String(a.name ?? '').localeCompare(String(b.name ?? ''), undefined, { sensitivity: 'base' });
     });
   }, [items, sorts]);
 

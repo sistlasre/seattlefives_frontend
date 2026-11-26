@@ -27,7 +27,7 @@ export default function ModeratorDraft() {
   const { draft, captains, players } = snapshot;
   const current = captains.find(c => c.draft_position === getSnakePickPosition(draft.current_round, draft.current_pick, captains.length));
   const visibleColumns = draft.attribute_columns.filter(column => !draft.hidden_columns.includes(column));
-  const available = players.filter(player => !player.is_drafted);
+  const available = sorted.filter(player => !player.is_drafted);
   const selected = available.find(player => player.id === selectedPlayer);
   const restrictionFor = (player: Player) => pickRestriction(draft, players, selectedCaptain, player);
   const restriction = selected ? restrictionFor(selected) : null;

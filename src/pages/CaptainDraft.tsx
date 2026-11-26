@@ -30,7 +30,7 @@ const CaptainDraft = () => {
   const players = snapshot?.players || [];
   const [confirmPick, setConfirmPick] = useState<Player | null>(null);
   const [activeTab, setActiveTab] = useState<'available' | 'team' | 'board' | 'queue'>('available');
-  const { queue, addToQueue, removeFromQueue, moveInQueue, storageWarning } = useQueue(draft?.id, captain?.id);
+  const { queue, addToQueue, removeFromQueue, moveInQueue, storageWarning, loading: queueLoading } = useQueue(draft?.id, captain?.id, inviteToken);
 
   const isMyTurn = draft && captain && draft.status === 'active' &&
     getSnakePickPosition(draft.current_round, draft.current_pick, captains.length) === captain.draft_position;
@@ -109,6 +109,7 @@ const CaptainDraft = () => {
 
       {/* Tabs */}
       <DraftRestrictions draft={draft} players={players} captainId={captain.id}/>
+      {queueLoading && <p className="text-sm text-muted-foreground">Loading saved queue…</p>}
       <div className="flex gap-2 mb-4 flex-wrap">
         {(['available', 'team', 'queue', 'board'] as const).map(tab => {
           const queuedAvailable = queue.filter(id => availablePlayers.some(p => p.id === id));
@@ -136,6 +137,7 @@ const CaptainDraft = () => {
           onRemoveFromQueue={removeFromQueue}
           isBlind={draft.is_blind}
           restrictionFor={restrictionFor}
+          queueLoading={queueLoading}
         />
       )}
 
@@ -171,12 +173,12 @@ const CaptainDraft = () => {
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <Button aria-label="Move player up in queue" variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={idx === 0} onClick={() => moveInQueue(player.id, 'up')}>↑</Button>
-                        <Button aria-label="Move player down in queue" variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={idx === queuedPlayers.length - 1} onClick={() => moveInQueue(player.id, 'down')}>↓</Button>
+                        <Button aria-label="Move player up in queue" variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={queueLoading || idx === 0} onClick={() => moveInQueue(player.id, 'up')}>↑</Button>
+                        <Button aria-label="Move player down in queue" variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={queueLoading || idx === queuedPlayers.length - 1} onClick={() => moveInQueue(player.id, 'down')}>↓</Button>
                         {isMyTurn && (
                           <Button disabled={pending || !!restrictionFor(player)} size="sm" className="h-7 bg-primary text-primary-foreground" onClick={() => handlePick(player)}>Draft</Button>
                         )}
-                        <Button aria-label="Remove player from queue" variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" onClick={() => removeFromQueue(player.id)}>
+                        <Button aria-label="Remove player from queue" disabled={queueLoading} variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" onClick={() => removeFromQueue(player.id)}>
                           <Trash2 className="w-3 h-3" />
                         </Button>
                       </div>
@@ -354,7 +356,7 @@ const CaptainDraft = () => {
 };
 
 function AvailablePlayersView({
-  players, attributeColumns, isMyTurn, onPick, queue, onAddToQueue, onRemoveFromQueue, isBlind, restrictionFor,
+  players, attributeColumns, isMyTurn, onPick, queue, onAddToQueue, onRemoveFromQueue, isBlind, restrictionFor, queueLoading,
 }: {
   players: Player[];
   attributeColumns: string[];
@@ -365,6 +367,7 @@ function AvailablePlayersView({
   onRemoveFromQueue: (id: string) => void;
   isBlind: boolean;
   restrictionFor: (player: Player) => string | null;
+  queueLoading: boolean;
 }) {
   const { sorted, sorts, toggleSort, clearSorts } = useMultiSort(players);
 
@@ -404,6 +407,7 @@ function AvailablePlayersView({
                 <TableRow key={player.id}>
                   <TableCell className="w-10">
                     <button
+                      disabled={queueLoading}
                       onClick={() => inQueue ? onRemoveFromQueue(player.id) : onAddToQueue(player.id)}
                       className={`p-1 rounded transition-colors ${inQueue ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
                       title={inQueue ? 'Remove from queue' : 'Add to queue'}

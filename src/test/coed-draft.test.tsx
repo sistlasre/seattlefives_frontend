@@ -33,9 +33,10 @@ it('disables capped captain picks in the available list and queue, counting roun
   await screen.findByRole('heading', { name: 'Fall Draft' });
   expect(screen.getByText(/Male: 1 \/ 1 — limit reached/)).toBeInTheDocument();
   const buttons = screen.getAllByRole('button', { name: 'Draft' });
-  expect(buttons[0]).toBeDisabled();
-  expect(buttons[1]).toBeEnabled();
-  fireEvent.click(screen.getAllByTitle('Add to queue')[0]);
+  expect(buttons[1]).toBeDisabled();
+  expect(buttons[0]).toBeEnabled();
+  await waitFor(() => expect(screen.getAllByTitle('Add to queue')[1]).toBeEnabled());
+  fireEvent.click(screen.getAllByTitle('Add to queue')[1]);
   fireEvent.click(screen.getByRole('button', { name: /Queue \(1\)/ }));
   expect(screen.getByRole('button', { name: 'Draft' })).toBeDisabled();
   expect(fetcher.mock.calls.some(([url]) => url.endsWith('/actions'))).toBe(false);
@@ -49,7 +50,7 @@ it('blocks captain confirmation if a new snapshot reaches the gender limit', asy
   vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(state))));
   show('captain');
   await screen.findByRole('heading', { name: 'Fall Draft' });
-  fireEvent.click(screen.getAllByRole('button', { name: 'Draft' })[0]);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Draft' })[1]);
   expect(screen.getByRole('button', { name: 'Draft This Player' })).toBeEnabled();
   state = { ...state, draft: { ...state.draft, version: 9 }, players: [...state.players, player('assigned', 'man', 'c1')] };
   fireEvent(document, new Event('visibilitychange'));
@@ -63,10 +64,10 @@ it.each(['Blind pick', 'Manual assign'])('blocks moderator %s selections for cap
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(state)));
   show('moderator');
   fireEvent.click(await screen.findByRole('button', { name: label }));
-  expect(screen.getByLabelText('Select player 1')).toBeDisabled();
-  expect(screen.getByLabelText('Select player 2')).toBeEnabled();
+  expect(screen.getByLabelText('Select player 2')).toBeDisabled();
+  expect(screen.getByLabelText('Select player 1')).toBeEnabled();
   fireEvent.change(screen.getByLabelText('Captain'), { target: { value: 'c2' } });
-  fireEvent.click(screen.getByLabelText('Select player 1'));
+  fireEvent.click(screen.getByLabelText('Select player 2'));
   expect(screen.getByRole('button', { name: 'Review selection' })).toBeEnabled();
   fireEvent.change(screen.getByLabelText('Captain'), { target: { value: 'c1' } });
   expect(screen.getByRole('button', { name: 'Review selection' })).toBeDisabled();
@@ -79,7 +80,7 @@ it('rechecks moderator eligibility on the confirmation screen', async () => {
   vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(state))));
   show('moderator');
   fireEvent.click(await screen.findByRole('button', { name: 'Blind pick' }));
-  fireEvent.click(screen.getByLabelText('Select player 1'));
+  fireEvent.click(screen.getByLabelText('Select player 2'));
   fireEvent.click(screen.getByRole('button', { name: 'Review selection' }));
   expect(screen.getByRole('button', { name: 'Confirm pick' })).toBeEnabled();
   state = { ...state, draft: { ...state.draft, version: 9, team_gender_limits: { man: 0 } } };
@@ -99,18 +100,20 @@ it.each([true, false])('sorts public teams and rosters alphabetically; coed=%s',
   ];
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(state)));
   show('board');
-  await screen.findByRole('region', { name: 'alphas roster' });
-  expect(screen.getAllByRole('region').map(region => region.getAttribute('aria-label'))).toEqual(['alphas roster', 'Zebras roster']);
-  const roster = within(screen.getByRole('region', { name: 'alphas roster' }));
+  const table = await screen.findByRole('table', { name: 'Public team rosters' });
+  const roster = within(table);
+  expect(roster.getAllByRole('columnheader').map(header => header.textContent)).toEqual(coed
+    ? ['Captain', 'alphasFemale: 2 · Male: 2', 'ZebrasFemale: 0 · Male: 0']
+    : ['Captain', 'alphas6 players', 'Zebras0 players']);
   expect(roster.queryByRole('columnheader', { name: 'Round' })).not.toBeInTheDocument();
-  expect(roster.getAllByRole('listitem').map(item => item.textContent)).toEqual(coed
-    ? ['Aaron', 'Bob', 'amy', 'Zoe', 'Taylor', 'Unknown']
+  expect(roster.getAllByRole('cell').map(item => item.textContent).filter(text => text !== '—')).toEqual(coed
+    ? ['amy', 'Zoe', 'Aaron', 'Bob', 'Taylor', 'Unknown']
     : ['Aaron', 'amy', 'Bob', 'Taylor', 'Unknown', 'Zoe']);
   if (coed) {
-    expect(roster.getByRole('heading', { name: 'Male (2)' })).toBeInTheDocument();
-    expect(roster.getByRole('heading', { name: 'Female (2)' })).toBeInTheDocument();
-    expect(roster.getByRole('heading', { name: 'Non-binary (1)' })).toBeInTheDocument();
-    expect(roster.getByRole('heading', { name: 'Other (1)' })).toBeInTheDocument();
+    expect(roster.getByRole('rowgroup', { name: 'Female players' })).toBeInTheDocument();
+    expect(roster.getByRole('rowgroup', { name: 'Male players' })).toBeInTheDocument();
+    expect(roster.getByRole('rowgroup', { name: 'Non-binary players' })).toBeInTheDocument();
+    expect(roster.getByRole('rowgroup', { name: 'Other players' })).toBeInTheDocument();
   }
 });
 

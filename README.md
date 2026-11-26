@@ -46,12 +46,13 @@ Selecting a team in the schedule reveals its calendar subscription URL and a **C
 ## Preserved draft experience
 Captain and public-board layouts are adapted from the existing `nsff_website/blind-draft` source, retaining its components/styles, tabular attributes, priority sorting, pick confirmation, queues, team cards, popovers, round-zero display, snake-turn indicator, and animated player reveal.
 
-- Available players in blind mode do not show names. Open mode shows names.
+- Available players default to case-insensitive alphabetical name order. Explicit attribute sorts take priority; names remain the ascending tie-breaker within each group. Blind mode still hides names; open mode shows them.
 - Captain available/queue/confirmation and public-board available views hide configured attribute columns.
 - Captain own-team cards/popovers show all attributes, including hidden ones. Other-team/public-board popovers show configured visible attributes.
 - Drafted names appear on boards and in reveals, as in the original.
 - Moderator player-list attributes remain visible as in the original moderator experience; undrafted names stay hidden in blind mode. Moderator blind-pick selection hides names and hidden columns. Manual assignment intentionally names the selected player.
-- Queues contain only player IDs and are persisted under draft/captain IDs—not invitation tokens. Storage failures fall back to an in-memory queue with a visible notice.
+- Queues contain only player IDs and persist privately on the backend under draft/captain identity, authenticated using the captain token. The same invitation restores the queue across browsers/sessions. The token is never cached in browser storage. A local draft/captain cache remains as a fallback and migrates only if no server queue exists. Writes are serialized, loading disables edits, and save failures show a warning. Separate sessions use last-successful-write semantics; reopen the draft to load another session's changes.
+- The public board uses alphabetical captain columns and gender row sections (Female then Male, followed by other populated groups), with alphabetical names within each team/gender and empty cells for uneven teams. Captain/moderator/admin boards retain round rows.
 - Moderator start/pause/resume, pick for captain, manual assignment, and undo use server actions. Undo is confirmed and restores server-recorded state, not a client approximation. Creation, CSV imports, captain management, invitations, and settings belong to the separate admin app.
 
 **Blind presentation is a game mechanic, not a confidentiality boundary.** Player names and attributes are intentionally delivered by the API and hidden client-side. Someone inspecting network responses can read them. The backend must still authenticate and authorize every mutation.

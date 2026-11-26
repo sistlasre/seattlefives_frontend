@@ -3,13 +3,10 @@ import { useParams } from "react-router-dom";
 import { useDraft } from "@/hooks/use-draft";
 import { DraftFeedback } from "@/components/DraftFeedback";
 import type { Player } from "@/lib/types";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getSnakePickPosition } from "@/lib/draft-utils";
-import { playerGender } from "@/lib/draft-gender";
-import { genderLabels, type Gender } from "@/lib/types";
+import { PublicDraftTable } from "@/components/PublicDraftTable";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlayerDetailPopover } from "@/components/PlayerDetailPopover";
 import { SortableHeader } from "@/components/SortableHeader";
 import { useMultiSort } from "@/hooks/use-multi-sort";
 import { motion } from "framer-motion";
@@ -28,7 +25,6 @@ const DraftBoard = () => {
   const hiddenColumns = draft.hidden_columns || [];
   const visibleColumns = allColumns.filter(col => !hiddenColumns.includes(col));
   const availablePlayers = players.filter(p => !p.is_drafted);
-  const coed = draft.coed ?? allColumns.some(col => col.trim().toLowerCase() === 'gender');
 
   return (
     <div className="min-h-screen p-4 md:p-6 max-w-7xl mx-auto">
@@ -76,34 +72,7 @@ const DraftBoard = () => {
       </div>
 
       {activeTab === 'board' && (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[...captains].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })).map(c => {
-            const team = players.filter(p => p.is_drafted && p.drafted_by === c.id)
-              .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-            const names = (members: Player[]) => <ul className="space-y-2 mt-3">{members.map(player => <li key={player.id}>
-              <PlayerDetailPopover player={player} allColumns={allColumns} hiddenColumns={hiddenColumns} captainName={c.name} captainColor={c.color}>
-                <span className="text-sm font-medium">{player.name}</span>
-              </PlayerDetailPopover>
-            </li>)}</ul>;
-            return <section aria-label={`${c.name} roster`} key={c.id}>
-              <Card className="bg-card border-border h-full" style={{ borderTop: `4px solid ${c.color}` }}>
-                <CardContent className="p-5">
-                  <h2 className="text-xl font-bold">{c.name}</h2>
-                  <p className="text-sm text-muted-foreground mt-1">{team.length} players</p>
-                  {coed ? (['man', 'woman', 'non-binary', 'undisclosed'] as Gender[]).map(gender => {
-                    const members = team.filter(p => playerGender(p) === gender);
-                    if (!members.length && gender !== 'man' && gender !== 'woman') return null;
-                    return <div className="mt-5" key={gender}>
-                      <h3 className="font-semibold">{genderLabels[gender]} ({members.length})</h3>
-                      {names(members)}
-                    </div>;
-                  }) : names(team)}
-                  {!team.length && <p className="text-sm text-muted-foreground mt-3">No players drafted yet.</p>}
-                </CardContent>
-              </Card>
-            </section>;
-          })}
-        </div>
+        <PublicDraftTable snapshot={snapshot}/>
       )}
 
       {activeTab === 'available' && (
