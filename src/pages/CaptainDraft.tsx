@@ -4,8 +4,8 @@ import { useDraft } from "@/hooks/use-draft";
 import { useQueue } from "@/hooks/use-queue";
 import { DraftFeedback } from "@/components/DraftFeedback";
 import { DraftRestrictions } from "@/components/DraftRestrictions";
-import { pickRestriction } from "@/lib/draft-gender";
-import type { Player } from "@/lib/types";
+import { pickRestriction, playerGender } from "@/lib/draft-gender";
+import { genderLabels, type Gender, type Player } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
@@ -30,6 +30,7 @@ const CaptainDraft = () => {
   const players = snapshot?.players || [];
   const [confirmPick, setConfirmPick] = useState<Player | null>(null);
   const [activeTab, setActiveTab] = useState<'available' | 'team' | 'board' | 'queue'>('available');
+  const [queueGender, setQueueGender] = useState<Gender | ''>('');
   const { queue, addToQueue, removeFromQueue, moveInQueue, storageWarning, loading: queueLoading } = useQueue(draft?.id, captain?.id, inviteToken);
 
   const isMyTurn = draft && captain && draft.status === 'active' &&
@@ -144,20 +145,28 @@ const CaptainDraft = () => {
       {/* Queue */}
       {activeTab === 'queue' && (
         <div className="space-y-3">
+          {draft.coed && <label className="block text-sm font-medium">Filter queue by gender
+            <select className="form-control mt-2" value={queueGender} onChange={event => setQueueGender(event.target.value as Gender | '')}>
+              <option value="">All genders</option>
+              {(Object.keys(genderLabels) as Gender[]).map(gender => <option key={gender} value={gender}>{genderLabels[gender]}</option>)}
+            </select>
+          </label>}
           {(() => {
             const queuedPlayers = queue
               .map(id => availablePlayers.find(p => p.id === id))
               .filter(Boolean) as Player[];
+            const filteredPlayers = queuedPlayers.filter(player => !draft.coed || !queueGender || playerGender(player) === queueGender);
             if (queuedPlayers.length === 0) {
               return <p className="text-muted-foreground text-center py-8">No players in your queue. Add players from the Available tab.</p>;
             }
+            if (!filteredPlayers.length) return <p className="text-muted-foreground text-center py-8">No queued players match this gender.</p>;
             return (
               <div className="space-y-2">
-                {queuedPlayers.map((player, idx) => (
+                {filteredPlayers.map((player, idx) => (
                   <Card key={player.id} className="bg-card border-border">
                     <CardContent className="p-3 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <span className="text-sm font-bold text-muted-foreground w-6 text-center">{idx + 1}</span>
+                        <span className="text-sm font-bold text-muted-foreground w-6 text-center">{queuedPlayers.indexOf(player) + 1}</span>
                         <div className="flex-1 min-w-0">
                           {!draft.is_blind && (
                             <p className="font-bold text-sm mb-1">{player.name}</p>
@@ -173,8 +182,8 @@ const CaptainDraft = () => {
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <Button aria-label="Move player up in queue" variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={queueLoading || idx === 0} onClick={() => moveInQueue(player.id, 'up')}>↑</Button>
-                        <Button aria-label="Move player down in queue" variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={queueLoading || idx === queuedPlayers.length - 1} onClick={() => moveInQueue(player.id, 'down')}>↓</Button>
+                        <Button aria-label="Move player up in queue" variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={queueLoading || idx === 0} onClick={() => moveInQueue(player.id, 'up', filteredPlayers.map(p => p.id))}>↑</Button>
+                        <Button aria-label="Move player down in queue" variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={queueLoading || idx === filteredPlayers.length - 1} onClick={() => moveInQueue(player.id, 'down', filteredPlayers.map(p => p.id))}>↓</Button>
                         {isMyTurn && (
                           <Button disabled={pending || !!restrictionFor(player)} size="sm" className="h-7 bg-primary text-primary-foreground" onClick={() => handlePick(player)}>Draft</Button>
                         )}
@@ -369,7 +378,9 @@ function AvailablePlayersView({
   restrictionFor: (player: Player) => string | null;
   queueLoading: boolean;
 }) {
-  const { sorted, sorts, toggleSort, clearSorts } = useMultiSort(players);
+  const queuePositions = new Map(queue.map((id, index) => [id, index]));
+  const { sorted, sorts, toggleSort, clearSorts } = useMultiSort(players, [], (a, b) =>
+    (queuePositions.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (queuePositions.get(b.id) ?? Number.MAX_SAFE_INTEGER));
 
   return (
     <div className="space-y-3">

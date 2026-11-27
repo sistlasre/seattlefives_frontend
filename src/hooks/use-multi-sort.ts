@@ -5,7 +5,8 @@ export type SortLevel = { key: string; direction: SortDirection };
 
 export function useMultiSort<T extends Record<string, any>>(
   items: T[],
-  defaultSorts: SortLevel[] = []
+  defaultSorts: SortLevel[] = [],
+  tieBreaker?: (a: T, b: T) => number
 ) {
   const [sorts, setSorts] = useState<SortLevel[]>(defaultSorts);
 
@@ -43,9 +44,11 @@ export function useMultiSort<T extends Record<string, any>>(
         }
         if (cmp !== 0) return direction === 'asc' ? cmp : -cmp;
       }
+      const priority = tieBreaker?.(a, b) ?? 0;
+      if (priority) return priority;
       return String(a.name ?? '').localeCompare(String(b.name ?? ''), undefined, { sensitivity: 'base' });
     });
-  }, [items, sorts]);
+  }, [items, sorts, tieBreaker]);
 
   return { sorted, sorts, toggleSort, clearSorts };
 }

@@ -71,9 +71,11 @@ export function useQueue(draftId?: string, captainId?: string, token?: string) {
     queue: state.key === key ? state.ids : [], storageWarning, loading,
     addToQueue: (id: string) => update(ids => ids.includes(id) ? ids : [...ids, id]),
     removeFromQueue: (id: string) => update(ids => ids.filter(item => item !== id)),
-    moveInQueue: (id: string, direction: "up" | "down") => update(ids => {
-      const index = ids.indexOf(id), next = index + (direction === "up" ? -1 : 1);
-      if (index < 0 || next < 0 || next >= ids.length) return ids;
+    moveInQueue: (id: string, direction: "up" | "down", visibleIds?: string[]) => update(ids => {
+      const visible = visibleIds ? ids.filter(item => visibleIds.includes(item)) : ids;
+      const position = visible.indexOf(id), target = position + (direction === "up" ? -1 : 1);
+      if (position < 0 || target < 0 || target >= visible.length) return ids;
+      const index = ids.indexOf(id), next = ids.indexOf(visible[target]);
       const result = [...ids]; [result[index], result[next]] = [result[next], result[index]]; return result;
     }),
   };

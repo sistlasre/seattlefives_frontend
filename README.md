@@ -47,6 +47,7 @@ Selecting a team in the schedule reveals its calendar subscription URL and a **C
 Captain and public-board layouts are adapted from the existing `nsff_website/blind-draft` source, retaining its components/styles, tabular attributes, priority sorting, pick confirmation, queues, team cards, popovers, round-zero display, snake-turn indicator, and animated player reveal.
 
 - Available players default to case-insensitive alphabetical name order. Explicit attribute sorts take priority; names remain the ascending tie-breaker within each group. Blind mode still hides names; open mode shows them.
+- Captain available lists insert queue priority after all explicit sorts and before alphabetical names: queued players first in saved queue order, then unqueued players by name. Other roles keep their existing sorting. Coed captains can filter the queue by gender without altering its saved contents; move controls reorder matching players while keeping other genders in their original slots.
 - Captain available/queue/confirmation and public-board available views hide configured attribute columns.
 - Captain own-team cards/popovers show all attributes, including hidden ones. Other-team/public-board popovers show configured visible attributes.
 - Drafted names appear on boards and in reveals, as in the original.
