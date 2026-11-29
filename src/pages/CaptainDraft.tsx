@@ -229,17 +229,15 @@ const CaptainDraft = () => {
                   {(() => {
                     const isCaptainRound = draft.include_captains_in_players && player.draft_round === 0;
                     const captainsCount = captains?.length || 0;
+                    const overallPickNumber = draft.include_captains_in_players ? (player.draft_pick_number ?? 0) - captainsCount : player.draft_pick_number;
+                    const pickNumInRound = ((overallPickNumber - 1) % captainsCount) + 1;
                     return (
                       <p className="text-xs text-muted-foreground mt-2">
                         {isCaptainRound ? (
                             "Captain"
                         ) : (
                           <>
-                            Round {player.draft_round}, Pick #{
-                              draft.include_captains_in_players
-                                ? (player.draft_pick_number ?? 0) - captainsCount
-                                : player.draft_pick_number
-                            }
+                            Round {player.draft_round}, Pick #{pickNumInRound} (#{overallPickNumber} overall)
                           </>
                         )}
                       </p>
