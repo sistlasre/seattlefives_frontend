@@ -15,7 +15,7 @@ import { SortableHeader } from "@/components/SortableHeader";
 import { PlayerDetailPopover } from "@/components/PlayerDetailPopover";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Eye, EyeOff, Clock, CheckCircle2, Users, X, Star, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Clock, Users, X, Star, Trash2 } from "lucide-react";
 import { DraftPickReveal } from "@/components/DraftPickReveal";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -209,7 +209,6 @@ const CaptainDraft = () => {
               <Card className="bg-card border-border" style={{ borderColor: captain.color + '40' }}>
                 <CardContent className="p-4">
                   <div className="mb-3 p-2 rounded bg-primary/10 text-center">
-                    <CheckCircle2 className="w-4 h-4 inline mr-2 text-primary" />
                     <span className="font-bold">{player.name}</span>
                   </div>
 
