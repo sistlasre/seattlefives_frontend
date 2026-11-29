@@ -30,6 +30,7 @@ const CaptainDraft = () => {
   const players = snapshot?.players || [];
   const [confirmPick, setConfirmPick] = useState<Player | null>(null);
   const [activeTab, setActiveTab] = useState<'available' | 'team' | 'board' | 'queue'>('available');
+  const [availableGender, setAvailableGender] = useState<Gender | ''>('');
   const [queueGender, setQueueGender] = useState<Gender | ''>('');
   const { queue, addToQueue, removeFromQueue, moveInQueue, storageWarning, loading: queueLoading } = useQueue(draft?.id, captain?.id, inviteToken);
 
@@ -130,6 +131,9 @@ const CaptainDraft = () => {
       {activeTab === 'available' && (
         <AvailablePlayersView
           players={availablePlayers}
+          coed={!!draft.coed}
+          gender={availableGender}
+          onGenderChange={setAvailableGender}
           attributeColumns={visibleColumns}
           isMyTurn={!!isMyTurn && !pending}
           onPick={handlePick}
@@ -362,9 +366,12 @@ const CaptainDraft = () => {
 };
 
 function AvailablePlayersView({
-  players, attributeColumns, isMyTurn, onPick, queue, onAddToQueue, onRemoveFromQueue, isBlind, restrictionFor, queueLoading,
+  players, coed, gender, onGenderChange, attributeColumns, isMyTurn, onPick, queue, onAddToQueue, onRemoveFromQueue, isBlind, restrictionFor, queueLoading,
 }: {
   players: Player[];
+  coed: boolean;
+  gender: Gender | '';
+  onGenderChange: (gender: Gender | '') => void;
   attributeColumns: string[];
   isMyTurn: boolean;
   onPick: (p: Player) => void;
@@ -376,11 +383,18 @@ function AvailablePlayersView({
   queueLoading: boolean;
 }) {
   const queuePositions = new Map(queue.map((id, index) => [id, index]));
-  const { sorted, sorts, toggleSort, clearSorts } = useMultiSort(players, [], (a, b) =>
+  const filteredPlayers = players.filter(player => !coed || !gender || playerGender(player) === gender);
+  const { sorted, sorts, toggleSort, clearSorts } = useMultiSort(filteredPlayers, [], (a, b) =>
     (queuePositions.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (queuePositions.get(b.id) ?? Number.MAX_SAFE_INTEGER));
 
   return (
     <div className="space-y-3">
+      {coed && <label className="block text-sm font-medium">Filter available players by gender
+        <select className="form-control mt-2" value={gender} onChange={event => onGenderChange(event.target.value as Gender | '')}>
+          <option value="">All genders</option>
+          {(Object.keys(genderLabels) as Gender[]).map(gender => <option key={gender} value={gender}>{genderLabels[gender]}</option>)}
+        </select>
+      </label>}
       {sorts.length > 0 && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>Sorting by:</span>
@@ -442,7 +456,7 @@ function AvailablePlayersView({
         </Table>
       </div>
       {sorted.length === 0 && (
-        <p className="text-muted-foreground text-center py-8">No players available</p>
+        <p className="text-muted-foreground text-center py-8">{players.length > 0 && coed && gender ? 'No available players match this gender.' : 'No players available'}</p>
       )}
     </div>
   );

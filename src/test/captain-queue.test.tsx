@@ -79,9 +79,53 @@ it("keeps blind names hidden while allowing coed queue filtering", async () => {
   expect(screen.getAllByRole("button", { name: "Remove player from queue" })).toHaveLength(1);
 });
 
+it("filters available players while preserving explicit sorts, queue priority, and total counts", async () => {
+  const writes = show(["d", "c"]);
+  await waitFor(() => expect(availableNames()).toEqual(["Dan", "Zoe", "aaron", "Amy", "bob"]));
+  const filter = screen.getByLabelText("Filter available players by gender");
+  fireEvent.change(filter, { target: { value: "man" } });
+  expect(availableNames()).toEqual(["Dan", "aaron", "bob"]);
+  expect(screen.getByRole("button", { name: /Available \(5\)/ })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Skill/ }));
+  expect(availableNames()).toEqual(["aaron", "bob", "Dan"]);
+  fireEvent.change(filter, { target: { value: "woman" } });
+  expect(availableNames()).toEqual(["Zoe", "Amy"]);
+  fireEvent.change(filter, { target: { value: "non-binary" } });
+  expect(screen.getByText("No available players match this gender.")).toBeInTheDocument();
+  fireEvent.change(filter, { target: { value: "" } });
+  expect(availableNames()).toEqual(["Zoe", "aaron", "Amy", "bob", "Dan"]);
+  expect(writes).toHaveLength(0);
+});
+
+it("keeps available and queue gender filters independent and remembers the available selection", async () => {
+  show(["a", "b"]);
+  await waitFor(() => expect(screen.getByRole("button", { name: /Queue \(2\)/ })).toBeInTheDocument());
+  fireEvent.change(screen.getByLabelText("Filter available players by gender"), { target: { value: "woman" } });
+  fireEvent.click(screen.getByRole("button", { name: /Queue \(2\)/ }));
+  expect(screen.getByLabelText("Filter queue by gender")).toHaveValue("");
+  fireEvent.change(screen.getByLabelText("Filter queue by gender"), { target: { value: "man" } });
+  expect(screen.getByText("bob")).toBeInTheDocument();
+  expect(screen.queryByText("Amy")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Available \(5\)/ }));
+  expect(screen.getByLabelText("Filter available players by gender")).toHaveValue("woman");
+  expect(availableNames()).toEqual(["Amy", "Zoe"]);
+});
+
+it("keeps blind names hidden while filtering available players", async () => {
+  show([], true, true);
+  const filter = await screen.findByLabelText("Filter available players by gender");
+  fireEvent.change(filter, { target: { value: "woman" } });
+  expect(screen.queryByText("Amy")).not.toBeInTheDocument();
+  expect(screen.queryByText("Zoe")).not.toBeInTheDocument();
+  expect(screen.queryByRole("columnheader", { name: "Name" })).not.toBeInTheDocument();
+  expect(screen.getAllByRole("row")).toHaveLength(3);
+});
+
 it("does not offer a queue gender filter for non-coed drafts", async () => {
   show(["a"], false);
   await waitFor(() => expect(screen.getByRole("button", { name: /Queue \(1\)/ })).toBeInTheDocument());
+  expect(screen.queryByLabelText("Filter available players by gender")).not.toBeInTheDocument();
+  expect(availableNames()).toHaveLength(5);
   fireEvent.click(screen.getByRole("button", { name: /Queue \(1\)/ }));
   expect(screen.queryByLabelText("Filter queue by gender")).not.toBeInTheDocument();
 });
