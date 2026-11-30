@@ -88,9 +88,14 @@ it('rechecks moderator eligibility on the confirmation screen', async () => {
   await waitFor(() => expect(screen.getByRole('button', { name: 'Confirm pick' })).toBeDisabled());
 });
 
-it.each([true, false])('sorts public teams and rosters alphabetically; coed=%s', async coed => {
+it.each([
+  { role: 'board' as const, coed: true },
+  { role: 'board' as const, coed: false },
+  { role: 'captain' as const, coed: true },
+  { role: 'captain' as const, coed: false },
+])('sorts $role teams and rosters alphabetically; coed=$coed', async ({ role, coed }) => {
   const state = coedState();
-  state.role = 'board'; state.captain_id = null;
+  state.role = role; state.captain_id = role === 'captain' ? 'c1' : null;
   state.draft.coed = coed; state.draft.attribute_columns = coed ? ['Gender'] : [];
   state.captains[0].name = 'Zebras'; state.captains[1].name = 'alphas';
   state.players = [
@@ -99,7 +104,8 @@ it.each([true, false])('sorts public teams and rosters alphabetically; coed=%s',
     player('Taylor', 'non-binary', 'c2'), player('Unknown', '', 'c2'),
   ];
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(state)));
-  show('board');
+  show(role);
+  if (role === 'captain') fireEvent.click(await screen.findByRole('button', { name: 'Rosters' }));
   const table = await screen.findByRole('table', { name: 'Public team rosters' });
   const roster = within(table);
   expect(roster.getAllByRole('columnheader').map(header => header.textContent)).toEqual(coed

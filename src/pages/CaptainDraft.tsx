@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { currentCaptainId } from "@/lib/draft-trades";
 import { DraftBoardCell } from "@/components/DraftBoardCell";
+import { PublicDraftTable } from "@/components/PublicDraftTable";
 import { TradeComposer, TradeHistory } from "@/components/DraftTrades";
 import { useMultiSort } from "@/hooks/use-multi-sort";
 import { SortableHeader } from "@/components/SortableHeader";
@@ -30,7 +31,7 @@ const CaptainDraft = () => {
   const captains = snapshot?.captains || [];
   const players = snapshot?.players || [];
   const [confirmPick, setConfirmPick] = useState<Player | null>(null);
-  const [activeTab, setActiveTab] = useState<'available' | 'team' | 'board' | 'queue' | 'trades'>('available');
+  const [activeTab, setActiveTab] = useState<'available' | 'team' | 'rosters' | 'board' | 'queue' | 'trades'>('available');
   const [availableGender, setAvailableGender] = useState<Gender | ''>('');
   const [queueGender, setQueueGender] = useState<Gender | ''>('');
   const { queue, addToQueue, removeFromQueue, moveInQueue, storageWarning, loading: queueLoading } = useQueue(draft?.id, captain?.id, inviteToken);
@@ -119,7 +120,7 @@ const CaptainDraft = () => {
       </div>}
       {queueLoading && <p className="text-sm text-muted-foreground">Loading saved queue…</p>}
       <div className="flex gap-2 mb-4 flex-wrap">
-        {(['available', 'team', 'queue', 'board', 'trades'] as const).map(tab => {
+        {(['available', 'team', 'queue', 'board', 'rosters', 'trades'] as const).map(tab => {
           const queuedAvailable = queue.filter(id => availablePlayers.some(p => p.id === id));
           return (
             <Button key={tab} variant={activeTab === tab ? 'default' : 'secondary'} size="sm" onClick={() => setActiveTab(tab)}>
@@ -127,6 +128,7 @@ const CaptainDraft = () => {
               {tab === 'team' && <><Users className="w-4 h-4 mr-1" /> My Team ({myPlayers.length})</>}
               {tab === 'queue' && <><Star className="w-4 h-4 mr-1" /> Queue ({queuedAvailable.length})</>}
               {tab === 'board' && <><Eye className="w-4 h-4 mr-1" /> Board</>}
+              {tab === 'rosters' && <><Users className="w-4 h-4 mr-1" /> Rosters</>}
               {tab === 'trades' && <>Trades{incoming.length > 0 ? ` (${incoming.length} pending)` : ""}</>}
               {tab === 'available' && !draft.is_blind && <span className="ml-1 text-xs opacity-60">(open)</span>}
             </Button>
@@ -136,6 +138,7 @@ const CaptainDraft = () => {
 
       {activeTab === "trades" && <TradeHistory snapshot={snapshot} pending={pending} act={act} />}
       {activeTab === "board" && <TradeComposer snapshot={snapshot} pending={pending} act={act} />}
+      {activeTab === "rosters" && <PublicDraftTable snapshot={snapshot} />}
 
       {/* Available Players - only visible (non-hidden) columns */}
       {activeTab === 'available' && (

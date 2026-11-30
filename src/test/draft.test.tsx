@@ -69,6 +69,30 @@ describe("preserved draft experience", () => {
     expect(screen.queryByText("Hidden Alice")).not.toBeInTheDocument();
     expect(screen.queryByText("Private rating")).not.toBeInTheDocument();
   });
+  it("shows public-style Rosters with visible attributes and live updates while preserving Board", async () => {
+    let state = draftSnapshot();
+    state.players[0] = { ...state.players[0], is_drafted: true, drafted_by: "c2", draft_round: 1, draft_pick_number: 2 };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(state))));
+    renderCaptain();
+    fireEvent.click(await screen.findByRole("button", { name: "Rosters" }));
+    const table = screen.getByRole("table", { name: "Public team rosters" });
+    expect(within(table).getByRole("button", { name: "Hidden Alice" })).toBeInTheDocument();
+    expect(within(table).queryByText("Hidden Bob")).not.toBeInTheDocument();
+    fireEvent.click(within(table).getByRole("button", { name: "Hidden Alice" }));
+    const popover = screen.getByRole("dialog");
+    expect(within(popover).getByText("Speed")).toBeInTheDocument();
+    expect(within(popover).queryByText("Private rating")).not.toBeInTheDocument();
+    expect(within(popover).queryByText("Secret-A")).not.toBeInTheDocument();
+    fireEvent.keyDown(popover, { key: "Escape" });
+
+    state = { ...state, draft: { ...state.draft, version: 9 }, players: state.players.map(player =>
+      player.id === "p2" ? { ...player, is_drafted: true, drafted_by: "c1", draft_round: 1, draft_pick_number: 1 } : player) };
+    fireEvent(document, new Event("visibilitychange"));
+    await within(table).findByRole("button", { name: "Hidden Bob" });
+    fireEvent.click(screen.getByRole("button", { name: "Board" }));
+    expect(screen.getByRole("columnheader", { name: "Round" })).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Public team rosters" })).not.toBeInTheDocument();
+  });
   it("preserves multi-level numeric sorting and toggles desc/asc/off", () => {
     const { result } = renderHook(() => useMultiSort([
       { id: "a", attributes: { speed: "7", height: "2" } },
