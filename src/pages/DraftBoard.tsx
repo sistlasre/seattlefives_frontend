@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useDraft } from "@/hooks/use-draft";
 import { DraftFeedback } from "@/components/DraftFeedback";
-import type { Player } from "@/lib/types";
+import { genderLabels, type Gender, type Player } from "@/lib/types";
+import { playerGender } from "@/lib/draft-gender";
 import { Button } from "@/components/ui/button";
 import { currentCaptainId } from "@/lib/draft-trades";
 import { PublicDraftTable } from "@/components/PublicDraftTable";
@@ -17,6 +18,7 @@ const DraftBoard = () => {
   const { draftId } = useParams<{ draftId: string }>();
   const { snapshot, error, connection, reveal: revealData, closeReveal } = useDraft({ role: "board", id: draftId || "" });
   const [activeTab, setActiveTab] = useState<'board' | 'available'>('board');
+  const [availableGender, setAvailableGender] = useState<Gender | ''>('');
   if (!snapshot) return <DraftFeedback error={error} connection={connection} />;
   const { draft, captains, players } = snapshot;
 
@@ -76,17 +78,38 @@ const DraftBoard = () => {
       )}
 
       {activeTab === 'available' && (
-        <AvailablePlayersPublicView players={availablePlayers} attributeColumns={visibleColumns} isBlind={draft.is_blind} />
+        <AvailablePlayersPublicView
+          players={availablePlayers}
+          coed={!!draft.coed}
+          gender={availableGender}
+          onGenderChange={setAvailableGender}
+          attributeColumns={visibleColumns}
+          isBlind={draft.is_blind}
+        />
       )}
     </div>
   );
 };
 
-function AvailablePlayersPublicView({ players, attributeColumns, isBlind }: { players: Player[]; attributeColumns: string[]; isBlind: boolean }) {
-  const { sorted, sorts, toggleSort, clearSorts } = useMultiSort(players);
+function AvailablePlayersPublicView({ players, coed, gender, onGenderChange, attributeColumns, isBlind }: {
+  players: Player[];
+  coed: boolean;
+  gender: Gender | '';
+  onGenderChange: (gender: Gender | '') => void;
+  attributeColumns: string[];
+  isBlind: boolean;
+}) {
+  const filteredPlayers = players.filter(player => !coed || !gender || playerGender(player) === gender);
+  const { sorted, sorts, toggleSort, clearSorts } = useMultiSort(filteredPlayers);
 
   return (
     <div className="space-y-3">
+      {coed && <label className="block text-sm font-medium">Filter available players by gender
+        <select className="form-control mt-2" value={gender} onChange={event => onGenderChange(event.target.value as Gender | '')}>
+          <option value="">All genders</option>
+          {(Object.keys(genderLabels) as Gender[]).map(gender => <option key={gender} value={gender}>{genderLabels[gender]}</option>)}
+        </select>
+      </label>}
       {sorts.length > 0 && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>Sorting by:</span>
@@ -125,7 +148,7 @@ function AvailablePlayersPublicView({ players, attributeColumns, isBlind }: { pl
         </Table>
       </div>
       {sorted.length === 0 && (
-        <p className="text-muted-foreground text-center py-8">No players available</p>
+        <p className="text-muted-foreground text-center py-8">{players.length > 0 && coed && gender ? 'No available players match this gender.' : 'No players available'}</p>
       )}
     </div>
   );

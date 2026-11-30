@@ -34,7 +34,7 @@ export function TradeComposer({ snapshot, pending, act }: Props) {
   return <section className="panel p-4 mb-4 space-y-4" aria-label="Pick trading">
     <Button variant="outline" onClick={() => { setOpen(!open); resetPicks(); }}>{open ? "Close trade composer" : manager ? "Swap picks" : "Propose trade"}</Button>
     {open && <>
-      <p className="text-sm text-muted-foreground">Exchange the same number of picks on both sides (up to 100). Made picks and the captains round cannot be traded. Previously acquired picks can be traded again.</p>
+      <p className="text-sm text-muted-foreground">Exchange the same number of picks on both sides. Made picks and the captains round cannot be traded. Previously acquired picks can be traded again.</p>
       <div className="grid md:grid-cols-2 gap-4">
         {([{ value: from, label: manager ? "Captain giving picks" : "Your captain", change: setFrom, ids: give, select: setGive, locked: !manager },
           { value: to, label: manager ? "Captain receiving picks" : "Trade with captain", change: setTo, ids: receive, select: setReceive, locked: false }] as const).map((side, index) =>
