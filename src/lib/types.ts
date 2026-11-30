@@ -8,6 +8,16 @@ export interface FormField {
   type: "text" | "textarea" | "email" | "tel" | "number" | "date" | "select" | "radio" | "checkbox" | "checkboxes";
   required: boolean; help_text: string; options: string[];
 }
+export interface PickSlot {
+  id: string; round: number; pick: number; overall: number | null;
+  original_captain_id: string; owner_id: string; player_id: string | null;
+}
+export interface DraftTrade {
+  id: string; from_captain_id: string; to_captain_id: string;
+  give_pick_ids: string[]; receive_pick_ids: string[];
+  status: "pending" | "accepted" | "rejected" | "undone"; created_at: string;
+  created_by_role: string; resolved_at?: string; undone_at?: string; reason?: string;
+}
 export interface League {
   event_type?: "league" | "tournament"; gender_capacities?: Partial<Record<Gender, number>>;
   id: string; slug: string; name: string; description: string; status: "upcoming" | "current" | "past";
@@ -26,6 +36,7 @@ export interface Game {
   status: "scheduled" | "final" | "cancelled"; notes: string;
 }
 export interface Draft {
+  trading_enabled?: boolean;
   coed?: boolean; team_gender_limits?: Partial<Record<'man'|'woman', number>>;
   id: string; name: string; status: "setup" | "active" | "paused" | "completed";
   current_round: number; current_pick: number; total_rounds: number;
@@ -39,6 +50,7 @@ export interface Player {
 }
 export interface PickEvent { type: string; playerName: string; captainName: string; captainColor: string; version: number }
 export interface DraftSnapshot {
+  pick_slots?: PickSlot[]; current_captain_id?: string | null; trades?: DraftTrade[];
   draft: Draft; captains: Captain[]; players: Player[]; captain_id: string | null;
   role: "board" | "captain" | "moderator" | "admin"; last_event: PickEvent | null;
 }

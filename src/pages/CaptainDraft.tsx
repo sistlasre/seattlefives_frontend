@@ -9,10 +9,11 @@ import { genderLabels, type Gender, type Player } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { getSnakePickPosition } from "@/lib/draft-utils";
+import { currentCaptainId } from "@/lib/draft-trades";
+import { DraftBoardCell } from "@/components/DraftBoardCell";
+import { TradeComposer, TradeHistory } from "@/components/DraftTrades";
 import { useMultiSort } from "@/hooks/use-multi-sort";
 import { SortableHeader } from "@/components/SortableHeader";
-import { PlayerDetailPopover } from "@/components/PlayerDetailPopover";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Eye, EyeOff, Clock, Users, X, Star, Trash2 } from "lucide-react";
@@ -29,13 +30,13 @@ const CaptainDraft = () => {
   const captains = snapshot?.captains || [];
   const players = snapshot?.players || [];
   const [confirmPick, setConfirmPick] = useState<Player | null>(null);
-  const [activeTab, setActiveTab] = useState<'available' | 'team' | 'board' | 'queue'>('available');
+  const [activeTab, setActiveTab] = useState<'available' | 'team' | 'board' | 'queue' | 'trades'>('available');
   const [availableGender, setAvailableGender] = useState<Gender | ''>('');
   const [queueGender, setQueueGender] = useState<Gender | ''>('');
   const { queue, addToQueue, removeFromQueue, moveInQueue, storageWarning, loading: queueLoading } = useQueue(draft?.id, captain?.id, inviteToken);
 
   const isMyTurn = draft && captain && draft.status === 'active' &&
-    getSnakePickPosition(draft.current_round, draft.current_pick, captains.length) === captain.draft_position;
+    snapshot && currentCaptainId(snapshot) === captain.id;
 
   const restrictionFor = (player: Player) => draft && captain ? pickRestriction(draft, players, captain.id, player) : null;
   const currentSelection = players.find(p => p.id === confirmPick?.id);
@@ -56,7 +57,8 @@ const CaptainDraft = () => {
 
   const myPlayers = players.filter(p => p.drafted_by === captain.id);
   const availablePlayers = players.filter(p => !p.is_drafted);
-  const currentDrafter = captains.find(c => c.draft_position === getSnakePickPosition(draft.current_round, draft.current_pick, captains.length));
+  const currentDrafter = captains.find(c => c.id === currentCaptainId(snapshot));
+  const incoming = (snapshot.trades || []).filter(t => t.status === "pending" && t.to_captain_id === captain.id);
   const allColumns = draft.attribute_columns || [];
   const hiddenColumns = draft.hidden_columns || [];
   const visibleColumns = allColumns.filter(col => !hiddenColumns.includes(col));
@@ -111,9 +113,13 @@ const CaptainDraft = () => {
 
       {/* Tabs */}
       <DraftRestrictions draft={draft} players={players} captainId={captain.id}/>
+      {incoming.length > 0 && <div role="status" className="panel p-4 mb-4 flex flex-wrap gap-3 items-center">
+        <p>You have {incoming.length} pending trade proposal{incoming.length === 1 ? "" : "s"}.</p>
+        <Button size="sm" onClick={() => setActiveTab("trades")}>Review incoming trades</Button>
+      </div>}
       {queueLoading && <p className="text-sm text-muted-foreground">Loading saved queue…</p>}
       <div className="flex gap-2 mb-4 flex-wrap">
-        {(['available', 'team', 'queue', 'board'] as const).map(tab => {
+        {(['available', 'team', 'queue', 'board', 'trades'] as const).map(tab => {
           const queuedAvailable = queue.filter(id => availablePlayers.some(p => p.id === id));
           return (
             <Button key={tab} variant={activeTab === tab ? 'default' : 'secondary'} size="sm" onClick={() => setActiveTab(tab)}>
@@ -121,11 +127,15 @@ const CaptainDraft = () => {
               {tab === 'team' && <><Users className="w-4 h-4 mr-1" /> My Team ({myPlayers.length})</>}
               {tab === 'queue' && <><Star className="w-4 h-4 mr-1" /> Queue ({queuedAvailable.length})</>}
               {tab === 'board' && <><Eye className="w-4 h-4 mr-1" /> Board</>}
+              {tab === 'trades' && <>Trades{incoming.length > 0 ? ` (${incoming.length} pending)` : ""}</>}
               {tab === 'available' && !draft.is_blind && <span className="ml-1 text-xs opacity-60">(open)</span>}
             </Button>
           );
         })}
       </div>
+
+      {activeTab === "trades" && <TradeHistory snapshot={snapshot} pending={pending} act={act} />}
+      {activeTab === "board" && <TradeComposer snapshot={snapshot} pending={pending} act={act} />}
 
       {/* Available Players - only visible (non-hidden) columns */}
       {activeTab === 'available' && (
@@ -290,30 +300,11 @@ const CaptainDraft = () => {
                     <TableCell className="font-bold text-muted-foreground">
                       {round === 0 ? "Captains" : `R${round}`}
                     </TableCell>
-                    {captains.map(c => {
-                      const picks = players.filter(p => p.drafted_by === c.id && p.draft_round === round);
-                      const isOwnPick = c.id === captain.id;
-                      return (
-                        <TableCell key={c.id}>
-                          {picks.length ? picks.map(pick => (
-                            <div key={pick.id} className="py-1">
-                            <PlayerDetailPopover
-                              player={pick}
-                              allColumns={allColumns}
-                              hiddenColumns={hiddenColumns}
-                              showAllAttributes={!!isOwnPick}
-                              captainName={c.name}
-                              captainColor={c.color}
-                            >
-                              <span className="text-sm font-medium">{pick.name}</span>
-                            </PlayerDetailPopover>
-                            </div>
-                          )) : (
-                            <span className="text-muted-foreground text-sm">—</span>
-                          )}
-                        </TableCell>
-                      );
-                    })}
+                    {captains.map(c => (
+                      <TableCell key={c.id}>
+                        <DraftBoardCell snapshot={snapshot} captainId={c.id} round={round} />
+                      </TableCell>
+                    ))}
                   </TableRow>
                 ))}
               </TableBody>

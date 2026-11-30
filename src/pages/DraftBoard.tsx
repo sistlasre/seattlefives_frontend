@@ -4,7 +4,7 @@ import { useDraft } from "@/hooks/use-draft";
 import { DraftFeedback } from "@/components/DraftFeedback";
 import type { Player } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { getSnakePickPosition } from "@/lib/draft-utils";
+import { currentCaptainId } from "@/lib/draft-trades";
 import { PublicDraftTable } from "@/components/PublicDraftTable";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SortableHeader } from "@/components/SortableHeader";
@@ -20,7 +20,7 @@ const DraftBoard = () => {
   if (!snapshot) return <DraftFeedback error={error} connection={connection} />;
   const { draft, captains, players } = snapshot;
 
-  const currentDrafter = captains.find(c => c.draft_position === getSnakePickPosition(draft.current_round, draft.current_pick, captains.length));
+  const currentDrafter = captains.find(c => c.id === currentCaptainId(snapshot));
   const allColumns = draft.attribute_columns || [];
   const hiddenColumns = draft.hidden_columns || [];
   const visibleColumns = allColumns.filter(col => !hiddenColumns.includes(col));

@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useDraft } from "@/hooks/use-draft";
 import { useMultiSort } from "@/hooks/use-multi-sort";
-import { getSnakePickPosition } from "@/lib/draft-utils";
+import { currentCaptainId } from "@/lib/draft-trades";
+import { DraftBoardCell } from "@/components/DraftBoardCell";
+import { TradeComposer, TradeHistory } from "@/components/DraftTrades";
 import { DraftFeedback } from "@/components/DraftFeedback";
 import { DraftRestrictions } from "@/components/DraftRestrictions";
 import { pickRestriction } from "@/lib/draft-gender";
 import { DraftPickReveal } from "@/components/DraftPickReveal";
 import { SortableHeader } from "@/components/SortableHeader";
-import { PlayerDetailPopover } from "@/components/PlayerDetailPopover";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,7 +18,7 @@ import type { Player } from "@/lib/types";
 export default function ModeratorDraft() {
   const { moderatorToken = "" } = useParams();
   const { snapshot, error, pending, connection, reveal, closeReveal, act } = useDraft({ role: "moderator", token: moderatorToken });
-  const [tab, setTab] = useState<"players" | "board" | "captains">("players");
+  const [tab, setTab] = useState<"players" | "board" | "captains" | "trades">("players");
   const [mode, setMode] = useState<"pick" | "assign" | "undo" | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState("");
   const [selectedCaptain, setSelectedCaptain] = useState("");
@@ -25,7 +26,7 @@ export default function ModeratorDraft() {
   const { sorted, sorts, toggleSort, clearSorts } = useMultiSort(snapshot?.players || []);
   if (!snapshot) return <DraftFeedback error={error} connection={connection} />;
   const { draft, captains, players } = snapshot;
-  const current = captains.find(c => c.draft_position === getSnakePickPosition(draft.current_round, draft.current_pick, captains.length));
+  const current = captains.find(c => c.id === currentCaptainId(snapshot));
   const visibleColumns = draft.attribute_columns.filter(column => !draft.hidden_columns.includes(column));
   const available = sorted.filter(player => !player.is_drafted);
   const selected = available.find(player => player.id === selectedPlayer);
@@ -56,7 +57,9 @@ export default function ModeratorDraft() {
         <Button variant="outline" disabled={pending || !players.some(p => p.is_drafted)} onClick={() => open("undo")}>Undo last pick</Button>
       </div>
     </div>
-    <div className="flex gap-2 flex-wrap">{(["players", "captains", "board"] as const).map(item => <Button variant={tab === item ? "default" : "secondary"} key={item} onClick={() => setTab(item)}>{item === "players" ? `Players (${players.length})` : item === "captains" ? `Captains (${captains.length})` : "Draft board"}</Button>)}</div>
+    <div className="flex gap-2 flex-wrap">{(["players", "captains", "board", "trades"] as const).map(item => <Button variant={tab === item ? "default" : "secondary"} key={item} onClick={() => setTab(item)}>{item === "players" ? `Players (${players.length})` : item === "captains" ? `Captains (${captains.length})` : item === "trades" ? "Trades" : "Draft board"}</Button>)}</div>
+    {tab === "board" && <TradeComposer snapshot={snapshot} pending={pending} act={act} />}
+    {tab === "trades" && <TradeHistory snapshot={snapshot} pending={pending} act={act} />}
     {tab === "players" && <div className="panel overflow-auto">
       {!!sorts.length && <div className="p-4 flex gap-3 text-sm flex-wrap"><span>Sorting by: {sorts.map(item => `${item.key} ${item.direction === "asc" ? "↑" : "↓"}`).join(", ")}</span><button className="text-primary" onClick={clearSorts}>Clear sorting</button></div>}
       <Table><TableHeader><TableRow><TableHead>Name</TableHead>{draft.attribute_columns.map(column => <TableHead key={column}><SortableHeader label={column} sortKey={column} sorts={sorts} onToggle={toggleSort} /></TableHead>)}<TableHead>Status</TableHead></TableRow></TableHeader>
@@ -64,7 +67,9 @@ export default function ModeratorDraft() {
       </Table>
     </div>}
     {tab === "captains" && <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{captains.map(captain => <div className="panel p-5" key={captain.id}><p className="font-bold"><span className="inline-block w-3 h-3 rounded-full mr-2" style={{ backgroundColor: captain.color }} />{captain.name}</p><p className="text-sm text-muted-foreground mt-2">Position #{captain.draft_position} · {players.filter(p => p.drafted_by === captain.id).length} players</p></div>)}</div>}
-    {tab === "board" && <div className="panel overflow-auto"><Table><TableHeader><TableRow><TableHead>Round</TableHead>{captains.map(c => <TableHead key={c.id} style={{ color: c.color }}>{c.name}</TableHead>)}</TableRow></TableHeader><TableBody>{rounds.map(round => <TableRow key={round}><TableCell>{round === 0 ? "Captains" : `R${round}`}</TableCell>{captains.map(c => <TableCell key={c.id}><div className="space-y-2">{players.filter(p => p.drafted_by === c.id && p.draft_round === round).map(p => <div key={p.id}><PlayerDetailPopover player={p} allColumns={draft.attribute_columns} hiddenColumns={draft.hidden_columns} showAllAttributes captainName={c.name} captainColor={c.color}>{p.name}</PlayerDetailPopover></div>)}</div></TableCell>)}</TableRow>)}</TableBody></Table></div>}
+    {tab === "board" && <div className="panel overflow-auto"><Table><TableHeader><TableRow><TableHead>Round</TableHead>{captains.map(c => <TableHead key={c.id} style={{ color: c.color }}>{c.name}</TableHead>)}</TableRow></TableHeader><TableBody>{rounds.map(round => <TableRow key={round}><TableCell>{round === 0 ? "Captains" : `R${round}`}</TableCell>{captains.map(c => <TableCell key={c.id}><div className="space-y-2">
+      <DraftBoardCell snapshot={snapshot} captainId={c.id} round={round} />
+      </div></TableCell>)}</TableRow>)}</TableBody></Table></div>}
     <p className="text-sm text-muted-foreground">Draft setup, imports, invitations, and settings are managed in the separate administrator application.</p>
     <Dialog open={!!mode} onOpenChange={value => { if (!value && !pending) setMode(null); }}>
       <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
