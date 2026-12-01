@@ -15,7 +15,7 @@ export interface PickSlot {
 export interface DraftTrade {
   id: string; from_captain_id: string; to_captain_id: string;
   give_pick_ids: string[]; receive_pick_ids: string[];
-  status: "pending" | "accepted" | "rejected" | "undone"; created_at: string;
+  status: "pending" | "accepted" | "rejected" | "cancelled" | "undone"; created_at: string;
   created_by_role: string; resolved_at?: string; undone_at?: string; reason?: string;
 }
 export interface League {

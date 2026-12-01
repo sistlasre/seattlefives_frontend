@@ -114,9 +114,9 @@ describe("proposal history and responses", () => {
   });
   it("shows every status and other captains' trades without response controls", () => {
     const snapshot = state(); snapshot.captain_id = "c3";
-    snapshot.trades = (["pending", "accepted", "rejected", "undone"] as const).map(status => ({ ...proposal(status), id: status }));
+    snapshot.trades = (["pending", "accepted", "rejected", "cancelled", "undone"] as const).map(status => ({ ...proposal(status), id: status }));
     render(<TradeHistory snapshot={snapshot} pending={false} act={vi.fn()} />);
-    for (const status of ["pending", "accepted", "rejected", "undone"]) expect(screen.getByText(status)).toBeInTheDocument();
+    for (const status of ["pending", "accepted", "rejected", "cancelled", "undone"]) expect(screen.getByText(status)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept trade" })).not.toBeInTheDocument();
   });
   it("allows rejection but not acceptance when trading is disabled", () => {
@@ -152,6 +152,74 @@ describe("traded turn integration", () => {
     renderPage(snapshot, kind);
     if (kind === "moderator") await screen.findByText("Captain Two is on the clock");
     else expect((await screen.findAllByText("Captain Two")).length).toBeGreaterThan(0);
+  });
+});
+
+describe("proposal attribution and cancellation", () => {
+  it.each(["captain", "moderator", "admin"] as const)("identifies the proposing captain for %s viewers", role => {
+    const snapshot = state(); snapshot.role = role; snapshot.trades = [proposal()];
+    render(<TradeHistory snapshot={snapshot} pending={false} act={vi.fn()} />);
+    expect(screen.getByText(/Proposed by Captain Two/)).toBeInTheDocument();
+  });
+  it("lets the proposing captain confirm cancellation and retains the cancelled entry", async () => {
+    const snapshot = state(); snapshot.captain_id = "c2"; snapshot.trades = [proposal()];
+    const act = vi.fn().mockResolvedValue(true);
+    const { rerender } = render(<TradeHistory snapshot={snapshot} pending={false} act={act} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel proposal" }));
+    expect(screen.getByRole("dialog", { name: "Cancel this proposal?" })).toBeInTheDocument();
+    expect(act).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Keep proposal" }));
+    expect(act).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel proposal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm cancellation" }));
+    await waitFor(() => expect(act).toHaveBeenCalledExactlyOnceWith("cancel_trade", { trade_id: "trade-1" }));
+    const next = structuredClone(snapshot); next.trades![0].status = "cancelled";
+    rerender(<TradeHistory snapshot={next} pending={false} act={act} />);
+    expect(screen.getByText("cancelled")).toBeInTheDocument();
+    expect(screen.getByText(/Proposed by Captain Two/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel proposal" })).not.toBeInTheDocument();
+  });
+  it.each(["recipient", "other", "moderator", "admin"] as const)("does not offer cancellation to the %s", viewer => {
+    const snapshot = state(); snapshot.trades = [proposal()];
+    if (viewer === "moderator" || viewer === "admin") { snapshot.role = viewer; snapshot.captain_id = null; }
+    else snapshot.captain_id = viewer === "recipient" ? "c1" : "c3";
+    render(<TradeHistory snapshot={snapshot} pending={false} act={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Cancel proposal" })).not.toBeInTheDocument();
+  });
+  it.each(["accepted", "rejected", "cancelled", "undone"] as const)("does not offer cancellation for %s proposals", status => {
+    const snapshot = state(); snapshot.captain_id = "c2"; snapshot.trades = [proposal(status)];
+    render(<TradeHistory snapshot={snapshot} pending={false} act={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Cancel proposal" })).not.toBeInTheDocument();
+  });
+  it("allows withdrawing a pending proposal while trading is disabled", () => {
+    const snapshot = state(); snapshot.captain_id = "c2"; snapshot.trades = [proposal()]; snapshot.draft.trading_enabled = false;
+    render(<TradeHistory snapshot={snapshot} pending={false} act={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Cancel proposal" })).toBeEnabled();
+  });
+  it("blocks cancellation if polling shows a response while confirmation is open", () => {
+    const snapshot = state(); snapshot.captain_id = "c2"; snapshot.trades = [proposal()];
+    const act = vi.fn();
+    const { rerender } = render(<TradeHistory snapshot={snapshot} pending={false} act={act} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel proposal" }));
+    const next = structuredClone(snapshot); next.trades![0].status = "accepted";
+    rerender(<TradeHistory snapshot={next} pending={false} act={act} />);
+    expect(screen.getByRole("button", { name: "Confirm cancellation" })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("no longer pending");
+    expect(act).not.toHaveBeenCalled();
+  });
+  it.each(["accepted", "rejected"] as const)("shows %s without redundant receiving-captain wording", status => {
+    const snapshot = state(); snapshot.trades = [{ ...proposal(status), reason: status === "rejected" ? "Declined by the receiving captain." : undefined }];
+    render(<TradeHistory snapshot={snapshot} pending={false} act={vi.fn()} />);
+    expect(screen.getByText(status)).toBeInTheDocument();
+    expect(screen.queryByText(/by the receiving captain/)).not.toBeInTheDocument();
+  });
+  it("keeps meaningful automatic rejection reasons and distinguishes manager swaps", () => {
+    const snapshot = state(); snapshot.trades = [{ ...proposal("rejected"), created_by_role: "moderator",
+      reason: "A selected pick was used, changed owner, or removed." }];
+    render(<TradeHistory snapshot={snapshot} pending={false} act={vi.fn()} />);
+    expect(screen.getByText(/moderator swap/)).toBeInTheDocument();
+    expect(screen.getByText(/A selected pick was used/)).toBeInTheDocument();
+    expect(screen.queryByText(/Proposed by/)).not.toBeInTheDocument();
   });
 });
 

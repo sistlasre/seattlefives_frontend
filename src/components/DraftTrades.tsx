@@ -82,12 +82,20 @@ function TradeSummary({ snapshot, trade }: { snapshot: DraftSnapshot; trade: Exc
 
 export function TradeHistory({ snapshot, pending, act }: Props) {
   const manager = snapshot.role === "admin" || snapshot.role === "moderator";
-  const [confirm, setConfirm] = useState<{ id: string; action: "accept_trade" | "reject_trade" } | null>(null);
+  const [confirm, setConfirm] = useState<{ id: string; action: "accept_trade" | "reject_trade" | "cancel_trade" } | null>(null);
   const selected = snapshot.trades?.find(t => t.id === confirm?.id);
   const canAccept = !!snapshot.draft.trading_enabled && snapshot.draft.status !== "completed";
+  const canCancel = (trade: DraftTrade) => snapshot.role === "captain" && trade.created_by_role === "captain" &&
+    trade.status === "pending" && trade.from_captain_id === snapshot.captain_id;
+  const cancelling = confirm?.action === "cancel_trade";
+  const confirmTitle = cancelling ? "Cancel this proposal?" :
+    confirm?.action === "accept_trade" ? manager ? "Approve this trade?" : "Accept this trade?" : "Reject this trade?";
+  const confirmLabel = cancelling ? "Confirm cancellation" :
+    confirm?.action === "accept_trade" ? manager ? "Confirm approval" : "Confirm acceptance" : "Confirm rejection";
   const respond = async () => {
     if (!confirm || !selected || selected.status !== "pending" || pending ||
-      (confirm.action === "accept_trade" && !canAccept)) return;
+      (confirm.action === "accept_trade" && !canAccept) ||
+      (confirm.action === "cancel_trade" && !canCancel(selected))) return;
     if (await act(confirm.action, { trade_id: confirm.id })) setConfirm(null);
   };
   return <section className="space-y-4" aria-label="Draft trades">
@@ -96,12 +104,17 @@ export function TradeHistory({ snapshot, pending, act }: Props) {
     {[...(snapshot.trades || [])].reverse().map(trade => <article className="panel p-4 space-y-3" key={trade.id}>
       <div className="flex flex-wrap gap-3 items-center"><strong className="capitalize">{trade.status}</strong>
         {(trade.from_captain_id === snapshot.captain_id || trade.to_captain_id === snapshot.captain_id) && <span className="text-primary text-sm">Your trade</span>}
-        <span className="text-xs text-muted-foreground">{new Date(trade.created_at).toLocaleString()} · {trade.created_by_role === "captain" ? "Captain proposal" : `${trade.created_by_role} swap`}</span>
+        <span className="text-xs text-muted-foreground">{new Date(trade.created_at).toLocaleString()} · {trade.created_by_role === "captain"
+          ? `Proposed by ${snapshot.captains.find(c => c.id === trade.from_captain_id)?.name || "Captain"}`
+          : `${trade.created_by_role} swap`}</span>
       </div>
       <TradeSummary snapshot={snapshot} trade={trade} />
-      {trade.reason && <p className="text-sm text-muted-foreground">{trade.reason}</p>}
+      {trade.reason && trade.reason !== "Declined by the receiving captain." &&
+        <p className="text-sm text-muted-foreground">{trade.reason}</p>}
       {trade.resolved_at && <p className="text-xs text-muted-foreground">Resolved {new Date(trade.resolved_at).toLocaleString()}</p>}
       {trade.undone_at && <p className="text-sm text-muted-foreground">Undone {new Date(trade.undone_at).toLocaleString()}</p>}
+      {canCancel(trade) && <Button variant="outline" disabled={pending}
+        onClick={() => setConfirm({ id: trade.id, action: "cancel_trade" })}>Cancel proposal</Button>}
       {trade.status === "pending" && (manager || trade.to_captain_id === snapshot.captain_id) && <div className="flex gap-2">
         <Button disabled={pending || !canAccept} onClick={() => setConfirm({ id: trade.id, action: "accept_trade" })}>{manager ? "Approve trade" : "Accept trade"}</Button>
         {!manager && <Button variant="outline" disabled={pending} onClick={() => setConfirm({ id: trade.id, action: "reject_trade" })}>Reject trade</Button>}
@@ -109,13 +122,15 @@ export function TradeHistory({ snapshot, pending, act }: Props) {
       </div>}
     </article>)}
     <Dialog open={!!confirm} onOpenChange={open => { if (!open) setConfirm(null); }}><DialogContent className="max-h-[85vh] overflow-y-auto">
-      <DialogHeader><DialogTitle>{confirm?.action === "accept_trade" ? manager ? "Approve this trade?" : "Accept this trade?" : "Reject this trade?"}</DialogTitle>
-        <DialogDescription>Review both sides before confirming. Acceptance immediately swaps ownership of these picks.</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>{confirmTitle}</DialogTitle>
+        <DialogDescription>{cancelling ? "Withdraw this pending proposal. No picks will change owners, and it will remain in trade history as cancelled."
+          : "Review both sides before confirming. Acceptance immediately swaps ownership of these picks."}</DialogDescription></DialogHeader>
       {selected && <TradeSummary snapshot={snapshot} trade={selected} />}
       {selected?.status !== "pending" && <p role="alert">This proposal is no longer pending.</p>}
-      <DialogFooter><Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
-        <Button disabled={pending || selected?.status !== "pending" || (confirm?.action === "accept_trade" && !canAccept)}
-          onClick={() => void respond()}>Confirm {confirm?.action === "accept_trade" ? manager ? "approval" : "acceptance" : "rejection"}</Button></DialogFooter>
+      <DialogFooter><Button variant="outline" onClick={() => setConfirm(null)}>{cancelling ? "Keep proposal" : "Cancel"}</Button>
+        <Button disabled={pending || selected?.status !== "pending" || (confirm?.action === "accept_trade" && !canAccept) ||
+          (cancelling && (!selected || !canCancel(selected)))}
+          onClick={() => void respond()}>{confirmLabel}</Button></DialogFooter>
     </DialogContent></Dialog>
   </section>;
 }
