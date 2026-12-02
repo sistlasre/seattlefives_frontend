@@ -17,9 +17,10 @@ export function useDraft(access: DraftAccess) {
   const [snapshot, setSnapshot] = useState<DraftSnapshot | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  const connection = "Polling · 3s";
+  const connection = snapshot?.draft.status === "completed" ? "Completed" : "Polling · 3s";
   const [reveal, setReveal] = useState<PickEvent | null>(null);
   const current = useRef<DraftSnapshot | null>(null);
+  const isCompleted = useRef(false);
   const mounted = useRef(false);
   const actionLock = useRef(false);
   const generation = useRef(0);
@@ -30,6 +31,7 @@ export function useDraft(access: DraftAccess) {
     if (previous && next.draft.version < previous.draft.version) return;
     if (shouldReveal(previous?.draft.version ?? null, next.last_event)) setReveal(next.last_event);
     current.current = next;
+    isCompleted.current = next.draft.status === "completed";
     setSnapshot(next);
     setError("");
   }, []);
@@ -47,6 +49,7 @@ export function useDraft(access: DraftAccess) {
     mounted.current = true;
     ++generation.current;
     current.current = null;
+    isCompleted.current = false;
     setSnapshot(null); setReveal(null); setError("");
     const controller = new AbortController();
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -55,7 +58,12 @@ export function useDraft(access: DraftAccess) {
       try { return await refresh(controller.signal); }
       catch (err) { if (active()) setError(messageOf(err)); return null; }
     };
-    const poll = async () => { await sync(); if (active()) retry = setTimeout(() => void poll(), 3000); };
+    const poll = async () => {
+        await sync();
+        if (active() && !isCompleted.current) {
+            retry = setTimeout(() => void poll(), 3000);
+        }
+    };
     void poll();
     const onVisible = () => { if (document.visibilityState === "visible") void sync(); };
     window.addEventListener("online", onVisible);
