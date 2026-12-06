@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { CalendarDays, LayoutGrid, List, MapPin } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { pathPart, safeURL } from "@/lib/api";
@@ -11,7 +11,14 @@ import { VerboseSchedule, CondensedSchedule } from "@/components/Schedule";
 
 export default function LeagueSchedulePage() {
   const { slug = "" } = useParams();
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const [search, setSearch] = useSearchParams();
+  const teamId = search.get("team_id") || "";
+  const [view, setView] = useState<"grid" | "list">(() => teamId ? "list" : "grid");
+  const selectTeam = (id: string) => setSearch(current => {
+    const next = new URLSearchParams(current);
+    if (id) next.set("team_id", id); else next.delete("team_id");
+    return next;
+  }, { replace: true });
   const leagueQuery = useApi<League>(`/leagues/${pathPart(slug)}`, true);
   const league = leagueQuery.data;
   if (!league) return <main className="max-w-7xl mx-auto p-6 py-16"><QueryState loading={leagueQuery.loading} error={leagueQuery.error} retry={leagueQuery.reload} /></main>;
@@ -78,6 +85,7 @@ export default function LeagueSchedulePage() {
           </div>
         </section>
         <div className="space-y-5">
+          <Link className="inline-block text-primary underline underline-offset-4" to={`/leagues/${pathPart(slug)}/standings`}>View standings</Link>
           <div role="group" aria-label="Schedule view" className="flex flex-wrap gap-2">
             {([
               { value: "grid", label: "Grid View", icon: LayoutGrid },
@@ -96,8 +104,8 @@ export default function LeagueSchedulePage() {
             ))}
           </div>
           {view === "grid"
-            ? <CondensedSchedule key={league.id} slug={slug} leagueId={league.id} showScheduleLink={false} />
-            : <VerboseSchedule key={league.id} slug={slug} leagueId={league.id} />}
+            ? <CondensedSchedule key={league.id} slug={slug} leagueId={league.id} showScheduleLink={false} teamId={teamId} onTeamChange={selectTeam} />
+            : <VerboseSchedule key={league.id} slug={slug} leagueId={league.id} teamId={teamId} onTeamChange={selectTeam} />}
         </div>
       </div>
     </div>

@@ -5,10 +5,21 @@ import { calendarSubscriptionURL, pathPart } from "@/lib/api";
 import type { Game, Team } from "@/lib/types";
 import { QueryState } from "@/components/QueryState";
 import { CalendarSubscription } from "@/components/CalendarSubscription";
-import { dateOnly, seattleTime } from "@/lib/format";
+import { seattleTime } from "@/lib/format";
 
-export function CondensedSchedule({ slug, leagueId, showScheduleLink = true }: { slug: string; leagueId: string; showScheduleLink?: boolean }) {
-  const [team, setTeam] = useState(""), [week, setWeek] = useState("");
+interface ScheduleProps {
+  slug: string; leagueId: string; teamId?: string; onTeamChange?: (id: string) => void;
+}
+
+function opponentName(game: Game, side: "home" | "away", teams: Team[] | null) {
+  return teams?.find(team => team.id === game[`${side}_team_id`])?.name
+    || game[`${side}_team_label`] || "Team TBD";
+}
+
+export function CondensedSchedule({ slug, leagueId, showScheduleLink = true, teamId, onTeamChange }: ScheduleProps & { showScheduleLink?: boolean }) {
+  const [localTeam, setLocalTeam] = useState(""), [week, setWeek] = useState("");
+  const team = teamId ?? localTeam;
+  const setTeam = onTeamChange ?? setLocalTeam;
   const teams = useApi<Team[]>(`/leagues/${pathPart(slug)}/teams`);
   const games = useApi<Game[]>(`/leagues/${pathPart(slug)}/games`);
   const weeks = [...new Set(games.data?.map(game => game.week) || [])].sort((a, b) => a - b);
@@ -28,7 +39,6 @@ export function CondensedSchedule({ slug, leagueId, showScheduleLink = true }: {
     const key = JSON.stringify([new Date(game.starts_at).getTime(), fieldKey(game)]);
     cells.set(key, [...(cells.get(key) || []), game]);
   }
-  const teamName = (id: string) => teams.data?.find(item => item.id === id)?.name || "Team";
   const selectedTeam = !teams.error && teams.data?.find(item => item.id === team);
   const subscriptionURL = selectedTeam ? calendarSubscriptionURL(leagueId, selectedTeam.id) : "";
   const loading = games.loading || teams.loading;
@@ -102,7 +112,8 @@ export function CondensedSchedule({ slug, leagueId, showScheduleLink = true }: {
                             {matchups.map(game => (
                               <article key={game.id} className="space-y-1">
                                 {isSelectedTeamGame(game) && <span className="sr-only">Selected team's game</span>}
-                                <p className="text-center break-words">{teamName(game.home_team_id)} <span className="text-muted-foreground font-normal">vs</span> {teamName(game.away_team_id)}</p>
+                                {game.is_playoff && <p className="text-primary text-xs font-bold text-center">Playoff</p>}
+                                <p className="text-center break-words">{opponentName(game, "home", teams.data)} <span className="text-muted-foreground font-normal">vs</span> {opponentName(game, "away", teams.data)}</p>
                                 {game.home_score != null && game.away_score != null && <p className="font-mono text-center">{game.home_score} : {game.away_score}</p>}
                                 {game.notes && <p className="text-xs text-muted-foreground break-words text-center">{game.notes}</p>}
                               </article>
@@ -124,8 +135,10 @@ export function CondensedSchedule({ slug, leagueId, showScheduleLink = true }: {
   );
 }
 
-export function VerboseSchedule({ slug, leagueId }: { slug: string; leagueId: string }) {
-  const [team, setTeam] = useState(""), [week, setWeek] = useState("");
+export function VerboseSchedule({ slug, leagueId, teamId, onTeamChange }: ScheduleProps) {
+  const [localTeam, setLocalTeam] = useState(""), [week, setWeek] = useState("");
+  const team = teamId ?? localTeam;
+  const setTeam = onTeamChange ?? setLocalTeam;
   const teams = useApi<Team[]>(`/leagues/${pathPart(slug)}/teams`);
   const allGames = useApi<Game[]>(`/leagues/${pathPart(slug)}/games`);
   const query = new URLSearchParams();
@@ -137,7 +150,6 @@ export function VerboseSchedule({ slug, leagueId }: { slug: string; leagueId: st
   const weekDates = new Map((allGames.data || []).map(game => [game.week, new Date(game.starts_at).toLocaleDateString("en-US", {
     timeZone: "America/Los_Angeles", month: "short", day: "numeric",
   })]));
-  const teamName = (id: string) => teams.data?.find(item => item.id === id)?.name || "Team";
   const sorted = [...(games.data || [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const selectedTeam = !teams.error && teams.data?.find(item => item.id === team);
   const subscriptionURL = selectedTeam ? calendarSubscriptionURL(leagueId, selectedTeam.id) : "";
@@ -166,8 +178,8 @@ export function VerboseSchedule({ slug, leagueId }: { slug: string; leagueId: st
     <QueryState loading={games.loading || teams.loading} error={games.error || teams.error || allGames.error} retry={() => { games.reload(); teams.reload(); allGames.reload(); }} />
     {!games.loading && !games.error && !sorted.length && <p className="panel p-5 text-muted-foreground">No games match these filters. Check again when the schedule is announced.</p>}
     {!games.loading && sorted.map(game => <article className="panel p-5" key={game.id}>
-      <div className="flex justify-between flex-wrap gap-2 text-xs uppercase tracking-widest text-muted-foreground"><span>Week {game.week} · {seattleTime(game.starts_at)}</span><span className={game.status === "final" ? "text-primary" : ""}>{game.status}</span></div>
-      <div className="flex items-center justify-between gap-4 my-4"><p className="font-bold">{teamName(game.home_team_id)} <span className="text-muted-foreground font-normal mx-2">vs</span> {teamName(game.away_team_id)}</p><p className="font-mono text-2xl whitespace-nowrap">{game.home_score ?? "—"} : {game.away_score ?? "—"}</p></div>
+      <div className="flex justify-between flex-wrap gap-2 text-xs uppercase tracking-widest text-muted-foreground"><span>Week {game.week} · {seattleTime(game.starts_at)}{game.is_playoff && <strong className="text-primary ml-2">Playoff</strong>}</span><span className={game.status === "final" ? "text-primary" : ""}>{game.status}</span></div>
+      <div className="flex items-center justify-between gap-4 my-4"><p className="font-bold">{opponentName(game, "home", teams.data)} <span className="text-muted-foreground font-normal mx-2">vs</span> {opponentName(game, "away", teams.data)}</p><p className="font-mono text-2xl whitespace-nowrap">{game.home_score ?? "—"} : {game.away_score ?? "—"}</p></div>
       <p className="text-sm text-muted-foreground">{game.location}{game.field ? ` · ${game.field}` : ""}</p>{game.notes && <p className="text-sm mt-2">{game.notes}</p>}
     </article>)}
    </section>);

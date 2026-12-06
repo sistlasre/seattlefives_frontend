@@ -1,6 +1,5 @@
-import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { CalendarClock, CalendarDays, MapPin, Users } from "lucide-react";
+import { CalendarDays, MapPin, Users } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { pathPart, safeURL } from "@/lib/api";
 import { dateOnly, seattleTime } from "@/lib/format";
@@ -9,6 +8,7 @@ import { genderLabels } from "@/lib/types";
 import { RegistrationForm } from "@/components/RegistrationForm";
 import { QueryState } from "@/components/QueryState";
 import { CondensedSchedule } from "@/components/Schedule";
+import { Standings } from "@/components/Standings";
 
 
 export default function LeaguePage() {
@@ -90,6 +90,7 @@ export default function LeaguePage() {
             <PlayerList players={rosterQuery.data?.filter(member => member.status === "sublist") || []} coed={league.coed} populatedOnly emptyMessage="No players on the substitute list yet." />
           </section>}
         </>}
+        <Standings key={`standings-${league.id}`} slug={slug} />
         <CondensedSchedule key={league.id} slug={slug} leagueId={league.id} />
       </div>
       <aside className="panel p-6 md:p-8" id="register">

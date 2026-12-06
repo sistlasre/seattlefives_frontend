@@ -8,6 +8,10 @@ export interface FormField {
   type: "text" | "textarea" | "email" | "tel" | "number" | "date" | "select" | "radio" | "checkbox" | "checkboxes";
   required: boolean; help_text: string; options: string[];
 }
+export interface Standing {
+  rank: number; team_id: string; name: string; wins: number; losses: number; ties: number;
+  points_for: number; points_allowed: number; point_differential: number;
+}
 export interface PickSlot {
   id: string; round: number; pick: number; overall: number | null;
   original_captain_id: string; owner_id: string; player_id: string | null;
@@ -31,6 +35,7 @@ export type RegistrationStatus = "active" | "waitlist" | "sublist";
 export interface PublicRegistration { id: string; display_name: string; gender?: Gender; status?: RegistrationStatus }
 export interface Team { id: string; name: string; color: string }
 export interface Game {
+  is_playoff?: boolean; home_team_label?: string; away_team_label?: string;
   id: string; week: number; starts_at: string; duration_minutes: number; location: string; field: string;
   home_team_id: string; away_team_id: string; home_score: number | null; away_score: number | null;
   status: "scheduled" | "final" | "cancelled"; notes: string;

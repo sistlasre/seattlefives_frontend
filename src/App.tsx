@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import Home from "./pages/Home";
 import LeaguePage from "./pages/LeaguePage";
 import LeagueSchedulePage from "./pages/LeagueSchedulePage";
+import LeagueStandingsPage from "./pages/LeagueStandingsPage";
 import DraftEntry from "./pages/DraftEntry";
 import JoinDraft from "./pages/JoinDraft";
 const CaptainDraft = lazy(() => import("./pages/CaptainDraft"));
@@ -34,6 +35,7 @@ function Site() {
         <Route path="/rules" element={<RulesPage />} />
         <Route path="/leagues/:slug" element={<LeaguePage key={location.pathname} />} />
         <Route path="/leagues/:slug/schedule" element={<LeagueSchedulePage key={location.pathname} />} />
+        <Route path="/leagues/:slug/standings" element={<LeagueStandingsPage key={location.pathname} />} />
         <Route path="/draft" element={<DraftEntry />} />
         <Route path="/draft/join" element={<JoinDraft />} />
         <Route path="/draft/captain/:inviteToken" element={<CaptainDraft key={location.pathname} />} />

@@ -15,7 +15,7 @@ describe("public league experience", () => {
         { id: "a", display_name: "Active A.", gender: "man", status: "active" },
         { id: "w", display_name: "Waiting W.", gender: "woman", status: "waitlist" },
         { id: "s", display_name: "Sub S.", gender: "non-binary", status: "sublist" },
-      ] : /\/(teams|games)$/.test(url) ? [] : { ...league, coed, signup_count: 1, gender_capacities: coed ? { man: 2, woman: 1 } : {} },
+      ] : /\/(teams|games|standings)$/.test(url) ? [] : { ...league, coed, signup_count: 1, gender_capacities: coed ? { man: 2, woman: 1 } : {} },
     ))));
     render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
     await screen.findByText("Waiting W.");
@@ -43,7 +43,7 @@ describe("public league experience", () => {
   it.each(["", "seattle_parks"] as const)("shows custom banner text followed by the optional %j partner logo", async partner => {
     const banner = { enabled: true, text: "Join us on the field!", partner, image_url: "", link_url: "https://www.seattle.gov/parks" };
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
-      /\/(registrations|teams|games)$/.test(url) ? [] : { ...league, banner },
+      /\/(registrations|teams|games|standings)$/.test(url) ? [] : { ...league, banner },
     ))));
     render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
     const element = await screen.findByRole("complementary", { name: "Event banner" });
@@ -65,7 +65,7 @@ describe("public league experience", () => {
     { enabled: true, text: "   ", partner: "" },
   ])("hides disabled or empty banners: %j", async banner => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
-      /\/(registrations|teams|games)$/.test(url) ? [] : { ...league, banner: { image_url: "", link_url: "", ...banner } },
+      /\/(registrations|teams|games|standings)$/.test(url) ? [] : { ...league, banner: { image_url: "", link_url: "", ...banner } },
     ))));
     render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
     await screen.findByRole("heading", { name: league.name });
@@ -73,7 +73,7 @@ describe("public league experience", () => {
   });
   it("preserves legacy custom banner images without a hard-coded partner label", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
-      /\/(registrations|teams|games)$/.test(url) ? [] : { ...league, banner: { enabled: true, text: "Our partner", image_url: "https://example.com/logo.png", link_url: "" } },
+      /\/(registrations|teams|games|standings)$/.test(url) ? [] : { ...league, banner: { enabled: true, text: "Our partner", image_url: "https://example.com/logo.png", link_url: "" } },
     ))));
     render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
     expect(await screen.findByRole("img", { name: "Event partner" })).toHaveAttribute("src", "https://example.com/logo.png");
@@ -82,7 +82,7 @@ describe("public league experience", () => {
   it.each(["league", "tournament"] as const)("shows one ungrouped player pool for a non-coed %s", async event_type => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
       url.endsWith("/registrations") ? [{ id: "r1", display_name: "Alex E." }, { id: "r2", display_name: "Sam S.", gender: "woman" }]
-        : /\/(teams|games)$/.test(url) ? [] : { ...league, coed: false, event_type, gender_capacities: { man: 2 } },
+        : /\/(teams|games|standings)$/.test(url) ? [] : { ...league, coed: false, event_type, gender_capacities: { man: 2 } },
     ))));
     render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
     await screen.findByText("Alex E.");
@@ -94,7 +94,7 @@ describe("public league experience", () => {
   });
   it("shows one empty-state message for a non-coed player pool", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
-      /\/(registrations|teams|games)$/.test(url) ? [] : { ...league, coed: false },
+      /\/(registrations|teams|games|standings)$/.test(url) ? [] : { ...league, coed: false },
     ))));
     render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
     expect(await screen.findByText("No registrations yet.")).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe("public league experience", () => {
       if (request?.method === "POST") { registered = true; return Promise.resolve(jsonResponse({ id: "new", status: "active" })); }
       return Promise.resolve(jsonResponse(url.endsWith("/registrations")
         ? registered ? [{ id: "new", display_name: "Alex E.", gender: "man" }] : []
-        : /\/(teams|games)$/.test(url) ? []
+        : /\/(teams|games|standings)$/.test(url) ? []
           : { ...league, form_fields: [], signup_count: registered ? 1 : 0, gender_capacities: { man: 2 } }));
     });
     vi.stubGlobal("fetch", fetcher);
@@ -126,7 +126,7 @@ describe("public league experience", () => {
     const event = { ...league, event_type: "tournament", gender_capacities: { man: 2, woman: 0 }, start_date: "2026-11-15", end_date: "2026-11-15" };
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(jsonResponse(
       url.endsWith("/registrations") ? [{ id: "r1", display_name: "Alex E.", gender: "man" }]
-        : /\/(teams|games)$/.test(url) ? [] : event,
+        : /\/(teams|games|standings)$/.test(url) ? [] : event,
     ))));
     render(<MemoryRouter initialEntries={["/leagues/fall-coed"]}><Routes><Route path="/leagues/:slug" element={<LeaguePage />} /></Routes></MemoryRouter>);
     await screen.findByRole("heading", { name: "Player Pool" });
