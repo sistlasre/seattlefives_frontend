@@ -35,7 +35,7 @@ export type RegistrationStatus = "active" | "waitlist" | "sublist";
 export interface PublicRegistration { id: string; display_name: string; gender?: Gender; status?: RegistrationStatus }
 export interface Team { id: string; name: string; color: string }
 export interface Game {
-  is_playoff?: boolean; home_team_label?: string; away_team_label?: string;
+  is_playoff?: boolean; is_gow?: boolean; home_team_label?: string; away_team_label?: string;
   id: string; week: number; starts_at: string; duration_minutes: number; location: string; field: string;
   home_team_id: string; away_team_id: string; home_score: number | null; away_score: number | null;
   status: "scheduled" | "final" | "cancelled"; notes: string;
