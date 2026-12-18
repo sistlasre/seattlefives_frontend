@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Video } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { calendarSubscriptionURL, pathPart } from "@/lib/api";
 import type { Game, Team } from "@/lib/types";
@@ -106,14 +106,17 @@ export function CondensedSchedule({ slug, leagueId, showScheduleLink = true, tea
                     const matchups = cells.get(JSON.stringify([slot, field.key])) || [];
                     const highlighted = matchups.some(isSelectedTeamGame);
                     return (
-                      <td key={field.key} className={`p-3 border-l border-border align-top${highlighted ? " bg-primary/10 ring-2 ring-inset ring-primary/60" : ""}`}>
+                      <td key={field.key} className={`relative p-3 border-l border-border align-center${highlighted ? " bg-primary/10 ring-2 ring-inset ring-primary/60" : ""}`}>
+                        {matchups.some(game => game.is_gow) && (
+                          <Video className="absolute top-1 right-1 h-4 w-4 fill-amber-400 text-amber-500" aria-hidden="true" />
+                        )}
                         {matchups.length ? (
                           <div className="space-y-3">
                             {matchups.map(game => (
                               <article key={game.id} className="space-y-1">
                                 {isSelectedTeamGame(game) && <span className="sr-only">Selected team's game</span>}
                                 {game.is_playoff && <p className="text-primary text-xs font-bold text-center">Playoff</p>}
-                                <p className="text-center break-words">{opponentName(game, "home", teams.data)} <span className="text-muted-foreground font-normal">vs</span> {opponentName(game, "away", teams.data)}</p>
+                                <p className={`text-center break-words ${game.is_gow ? "font-bold" : ""}`}>{opponentName(game, "home", teams.data)} <span className="text-muted-foreground font-normal">vs</span> {opponentName(game, "away", teams.data)}</p>
                                 {game.home_score != null && game.away_score != null && <p className="font-mono text-center">{game.home_score} : {game.away_score}</p>}
                                 {game.notes && <p className="text-xs text-muted-foreground break-words text-center">{game.notes}</p>}
                               </article>
